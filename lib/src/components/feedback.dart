@@ -12,8 +12,18 @@ import '../tokens/campus_theme.dart';
 import '../tokens/campus_tokens.dart';
 
 class CampusBottomSheet extends StatefulWidget {
-  const CampusBottomSheet({super.key, required this.child});
+  const CampusBottomSheet({
+    super.key,
+    required this.child,
+    this.scrollable = true,
+    this.constraints,
+    this.showDragHandle = true,
+  });
   final Widget child;
+
+  /// Set false for content that manages its own scrolling, insets and padding.
+  final bool scrollable, showDragHandle;
+  final BoxConstraints? constraints;
   @override
   State<CampusBottomSheet> createState() => _SheetState();
 }
@@ -64,76 +74,97 @@ class _SheetState extends State<CampusBottomSheet> {
   );
 
   @override
-  Widget build(BuildContext context) => Listener(
-    onPointerCancel: (_) => end(),
-    child: draggable(
-      Material(
-        color: CampusThemeData.of(context).card,
-        borderRadius: const BorderRadius.vertical(
-          top: Radius.circular(CampusRadius.sheet),
-        ),
-        clipBehavior: Clip.antiAlias,
-        child: SafeArea(
-          top: false,
-          child: SingleChildScrollView(
-            padding: EdgeInsets.fromLTRB(
-              CampusSpace.xl,
-              CampusSpace.md,
-              CampusSpace.xl,
-              CampusSpace.xl + MediaQuery.viewInsetsOf(context).bottom,
-            ),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                draggable(
-                  Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 10),
-                    child: Center(
-                      child: Container(
-                        width: 40,
-                        height: 4,
-                        decoration: BoxDecoration(
-                          color: Theme.of(context).colorScheme.outlineVariant,
-                          borderRadius: BorderRadius.circular(
-                            CampusRadius.pill,
-                          ),
-                        ),
-                      ),
-                    ),
+  Widget build(BuildContext context) {
+    final content = Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (widget.showDragHandle) ...[
+          draggable(
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 10),
+              child: Center(
+                child: Container(
+                  width: 40,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: Theme.of(context).colorScheme.outlineVariant,
+                    borderRadius: BorderRadius.circular(CampusRadius.pill),
                   ),
                 ),
-                const SizedBox(height: CampusSpace.md),
-                widget.child,
-              ],
+              ),
             ),
+          ),
+          const SizedBox(height: CampusSpace.md),
+        ],
+        if (widget.scrollable) widget.child else Flexible(child: widget.child),
+      ],
+    );
+    return ConstrainedBox(
+      constraints: widget.constraints ?? const BoxConstraints(),
+      child: Listener(
+        onPointerCancel: (_) => end(),
+        child: draggable(
+          Material(
+            color: CampusThemeData.of(context).card,
+            borderRadius: const BorderRadius.vertical(
+              top: Radius.circular(CampusRadius.sheet),
+            ),
+            clipBehavior: Clip.antiAlias,
+            child: !widget.scrollable
+                ? content
+                : SafeArea(
+                    top: false,
+                    child: SingleChildScrollView(
+                      padding: EdgeInsets.fromLTRB(
+                        CampusSpace.xl,
+                        CampusSpace.md,
+                        CampusSpace.xl,
+                        CampusSpace.xl +
+                            MediaQuery.viewInsetsOf(context).bottom,
+                      ),
+                      child: content,
+                    ),
+                  ),
           ),
         ),
       ),
-    ),
-  );
+    );
+  }
 }
 
 Future<T?> showCampusBottomSheet<T>(
   BuildContext context, {
   required WidgetBuilder builder,
+  bool scrollable = true,
+  bool showDragHandle = true,
+  bool useSafeArea = true,
+  bool useRootNavigator = false,
+  BoxConstraints? constraints,
 }) => _present<T>(
   context,
-  CampusBottomSheet(child: Builder(builder: builder)),
+  CampusBottomSheet(
+    scrollable: scrollable,
+    constraints: constraints,
+    showDragHandle: showDragHandle,
+    child: Builder(builder: builder),
+  ),
   sheet: true,
+  useSafeArea: useSafeArea,
+  useRootNavigator: useRootNavigator,
 );
 
 Future<T?> _present<T>(
   BuildContext context,
   Widget child, {
   bool sheet = false,
+  bool useSafeArea = true,
+  bool useRootNavigator = false,
 }) {
-  final themes = InheritedTheme.capture(
-    from: context,
-    to: Navigator.of(context).context,
-  );
+  final navigator = Navigator.of(context, rootNavigator: useRootNavigator);
+  final themes = InheritedTheme.capture(from: context, to: navigator.context);
   final reduced = CampusMotion.reduced(context);
-  return Navigator.of(context).push(
+  return navigator.push(
     SpringRoute<T>(
       reduced: reduced,
       spring: sheet ? CampusMotion.sheetSpring : CampusMotion.snappySpring,
@@ -141,6 +172,9 @@ Future<T?> _present<T>(
       barrierLabel: MaterialLocalizations.of(context).modalBarrierDismissLabel,
       pageBuilder: (_, animation, _) => themes.wrap(
         SafeArea(
+          top: useSafeArea,
+          left: useSafeArea,
+          right: useSafeArea,
           bottom: !sheet,
           child: Align(
             alignment: sheet ? Alignment.bottomCenter : Alignment.center,
@@ -170,20 +204,25 @@ class CampusDialog extends StatelessWidget {
   const CampusDialog({
     super.key,
     required this.title,
-    required this.content,
+    this.content,
+    this.contentWidget,
+    this.destructive = false,
     this.confirm = '确定',
     this.cancel = '取消',
   });
-  final String title, content, confirm, cancel;
+  final String title, confirm, cancel;
+  final String? content;
+  final Widget? contentWidget;
+  final bool destructive;
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.all(24),
+    padding: const EdgeInsets.all(24) + MediaQuery.viewInsetsOf(context),
     child: ConstrainedBox(
       constraints: const BoxConstraints(maxWidth: 340),
       child: Material(
         color: CampusThemeData.of(context).card,
         borderRadius: BorderRadius.circular(CampusRadius.sheet),
-        child: SingleChildScrollView(
+        child: Padding(
           padding: const EdgeInsets.all(20),
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -193,12 +232,20 @@ class CampusDialog extends StatelessWidget {
                 style: CampusTokens.section,
                 textAlign: TextAlign.center,
               ),
-              const SizedBox(height: 8),
-              Text(
-                content,
-                style: CampusTokens.body,
-                textAlign: TextAlign.center,
-              ),
+              if (contentWidget != null || content != null) ...[
+                const SizedBox(height: 8),
+                Flexible(
+                  child: SingleChildScrollView(
+                    child:
+                        contentWidget ??
+                        Text(
+                          content!,
+                          style: CampusTokens.body,
+                          textAlign: TextAlign.center,
+                        ),
+                  ),
+                ),
+              ],
               const SizedBox(height: 20),
               Row(
                 children: [
@@ -212,6 +259,7 @@ class CampusDialog extends StatelessWidget {
                   const SizedBox(width: 10),
                   Expanded(
                     child: CampusButton(
+                      destructive: destructive,
                       onPressed: () => Navigator.pop(context, true),
                       child: Text(confirm),
                     ),
@@ -229,7 +277,10 @@ class CampusDialog extends StatelessWidget {
 Future<bool?> showCampusDialog(
   BuildContext context, {
   required String title,
-  required String content,
+  String? content,
+  Widget? contentWidget,
+  bool destructive = false,
+  bool useRootNavigator = false,
   String confirm = '确定',
   String cancel = '取消',
 }) => _present<bool>(
@@ -237,9 +288,12 @@ Future<bool?> showCampusDialog(
   CampusDialog(
     title: title,
     content: content,
+    contentWidget: contentWidget,
+    destructive: destructive,
     confirm: confirm,
     cancel: cancel,
   ),
+  useRootNavigator: useRootNavigator,
 );
 
 abstract final class CampusToast {

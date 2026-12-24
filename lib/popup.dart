@@ -150,6 +150,7 @@ class AnchoredPopupRoute<T> extends PopupRoute<T> {
     required this.anchorOf,
     required this.barrierLabel,
     this.placement = PopupPlacement.overAnchorEnd,
+    this.expressive = true,
     this.elevated = false,
     this.sourceColor = Colors.transparent,
     this.sourceImage,
@@ -163,6 +164,9 @@ class AnchoredPopupRoute<T> extends PopupRoute<T> {
   /// Resolves the rect of the control the popup grows out of.
   final PopupAnchorResolver anchorOf;
   final PopupPlacement placement;
+
+  /// Form selectors use a short, uniform scale instead of the source morph.
+  final bool expressive;
 
   /// Whether the popup opens from a sheet's [ElevatedSurfaceTheme], which
   /// lies below the navigator the popup is pushed on.
@@ -194,11 +198,15 @@ class AnchoredPopupRoute<T> extends PopupRoute<T> {
   bool get barrierDismissible => true;
 
   @override
-  Duration get transitionDuration => _openDuration;
+  Duration get transitionDuration =>
+      expressive ? _openDuration : const Duration(milliseconds: 170);
 
   @override
-  Duration get reverseTransitionDuration =>
-      sourceImage == null ? _shrinkDuration : _dismissDuration;
+  Duration get reverseTransitionDuration => !expressive
+      ? const Duration(milliseconds: 110)
+      : sourceImage == null
+      ? _shrinkDuration
+      : _dismissDuration;
 
   // A controller reverses over the share of its duration it had run, so a
   // popup closed while opening would rush the return its morph times in full.
@@ -348,30 +356,43 @@ class AnchoredPopupRoute<T> extends PopupRoute<T> {
               avoid: avoid,
               pin: _pin,
             ),
-            child: _PopupMorph(
-              anchor: anchor,
-              animation: animation,
-              platter: _platter,
-              surface: _surface,
-              sourceColor: sourceColor,
-              sourceImage: sourceImage,
-              bareSource: bareSource,
-              surfaceColor: SurfaceLevel.floatingOf(
-                colorScheme,
-              ).colorOf(colorScheme),
-              shadows: menuShadows(colorScheme),
-              glass: glass
-                  ? (
-                      from: LiquidGlassStyle.regular(colorScheme),
-                      to: LiquidGlassStyle.menu(colorScheme),
-                      rim: LiquidGlassRim.menu(colorScheme),
-                      coarse:
-                          LiquidGlassScope.qualityOf(context) ==
-                          LiquidGlassQuality.standard,
-                    )
-                  : null,
-              child: child,
-            ),
+            child: !expressive
+                ? ScaleTransition(
+                    scale: Tween<double>(begin: .96, end: 1)
+                        .chain(
+                          CurveTween(
+                            curve: animation.status == AnimationStatus.reverse
+                                ? Curves.easeOutCubic
+                                : Curves.easeOutBack,
+                          ),
+                        )
+                        .animate(animation),
+                    child: child,
+                  )
+                : _PopupMorph(
+                    anchor: anchor,
+                    animation: animation,
+                    platter: _platter,
+                    surface: _surface,
+                    sourceColor: sourceColor,
+                    sourceImage: sourceImage,
+                    bareSource: bareSource,
+                    surfaceColor: SurfaceLevel.floatingOf(
+                      colorScheme,
+                    ).colorOf(colorScheme),
+                    shadows: menuShadows(colorScheme),
+                    glass: glass
+                        ? (
+                            from: LiquidGlassStyle.regular(colorScheme),
+                            to: LiquidGlassStyle.menu(colorScheme),
+                            rim: LiquidGlassRim.menu(colorScheme),
+                            coarse:
+                                LiquidGlassScope.qualityOf(context) ==
+                                LiquidGlassQuality.standard,
+                          )
+                        : null,
+                    child: child,
+                  ),
           ),
           child: NotificationListener<_PopupUnfoldNotification>(
             onNotification: (_) {

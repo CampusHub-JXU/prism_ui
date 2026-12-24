@@ -15,15 +15,20 @@ class CampusButton extends StatelessWidget {
     required this.child,
     required this.onPressed,
     this.variant = CampusButtonVariant.primary,
+    this.destructive = false,
   });
   final Widget child;
   final VoidCallback? onPressed;
   final CampusButtonVariant variant;
+  final bool destructive;
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
     final primary = variant == CampusButtonVariant.primary;
-    final ink = primary ? colors.onPrimary : colors.primary;
+    final accent = destructive ? colors.error : colors.primary;
+    final ink = primary
+        ? (destructive ? colors.onError : colors.onPrimary)
+        : accent;
     final content = ConstrainedBox(
       constraints: const BoxConstraints(minHeight: CampusTokens.control),
       child: Padding(
@@ -49,9 +54,9 @@ class CampusButton extends StatelessWidget {
         : DecoratedBox(
             decoration: BoxDecoration(
               color: primary
-                  ? colors.primary
+                  ? accent
                   : variant == CampusButtonVariant.secondary
-                  ? colors.primary.withValues(alpha: .11)
+                  ? accent.withValues(alpha: .11)
                   : Colors.transparent,
               borderRadius: BorderRadius.circular(CampusRadius.md),
             ),

@@ -8,6 +8,8 @@ class CampusGlassPopoverMenu<T> extends StatelessWidget {
     required this.items,
     required this.onSelected,
     this.selected,
+    this.enabled,
+    this.destructive,
     this.icons = const {},
     this.width = 232,
     this.maxHeight = 400,
@@ -16,6 +18,8 @@ class CampusGlassPopoverMenu<T> extends StatelessWidget {
   final Map<T, String> items;
   final ValueChanged<T> onSelected;
   final T? selected;
+  final Map<T, bool>? enabled;
+  final Set<T>? destructive;
   final Map<T, IconData> icons;
   final double width, maxHeight;
 
@@ -76,15 +80,23 @@ class CampusGlassPopoverMenu<T> extends StatelessWidget {
     // Older callers include the check in their localized label.
     final marked = entry.value.endsWith(' ✓');
     final active = selected == null ? marked : selected == entry.key;
-    final ink = active ? colors.primary : colors.onSurface;
+    final canSelect = enabled?[entry.key] ?? true;
+    final danger = destructive?.contains(entry.key) ?? false;
+    final accent = danger ? colors.error : colors.primary;
+    final ink = !canSelect
+        ? Theme.of(context).disabledColor
+        : active || danger
+        ? accent
+        : colors.onSurface;
     final row = Semantics(
+      enabled: canSelect,
       selected: active,
       child: prism.PressRegion(
         shape: prism.AppShape.all(CampusRadius.sm),
         overlay: prism.PressRegion.pressOverlay,
         enableFeedback: !CampusMotion.reduced(context),
-        fill: active ? colors.primary.withValues(alpha: .14) : null,
-        onTap: () => onSelected(entry.key),
+        fill: active ? accent.withValues(alpha: .14) : null,
+        onTap: canSelect ? () => onSelected(entry.key) : null,
         child: Container(
           constraints: const BoxConstraints(minHeight: 48),
           padding: const EdgeInsets.all(12),
@@ -146,6 +158,7 @@ class _CampusPopupRoute<T> extends prism.AnchoredPopupRoute<T> {
     required super.barrierLabel,
     required this.themes,
     required this.reduced,
+    required super.expressive,
   }) : super(placement: prism.PopupPlacement.belowPoint);
 
   final CapturedThemes themes;
@@ -183,6 +196,10 @@ Future<T?> showCampusGlassMenu<T>(
   BuildContext anchor, {
   required Map<T, String> items,
   T? selected,
+  Map<T, bool>? enabled,
+  Set<T>? destructive,
+  bool expressive = true,
+  Key menuKey = const ValueKey('campus.popover'),
   Map<T, IconData> icons = const {},
   double width = 232,
   double maxHeight = 400,
@@ -193,6 +210,7 @@ Future<T?> showCampusGlassMenu<T>(
   CampusMotion.hapticLight(anchor);
   return nav.push(
     _CampusPopupRoute<T>(
+      expressive: expressive,
       reduced: CampusMotion.reduced(anchor),
       themes: InheritedTheme.capture(from: anchor, to: nav.context),
       barrierLabel: MaterialLocalizations.of(anchor).modalBarrierDismissLabel,
@@ -212,8 +230,10 @@ Future<T?> showCampusGlassMenu<T>(
         );
       },
       builder: (context) => CampusGlassPopoverMenu<T>(
-        key: const ValueKey('campus.popover'),
+        key: menuKey,
         items: items,
+        enabled: enabled,
+        destructive: destructive,
         selected: selected,
         icons: icons,
         width: width,
