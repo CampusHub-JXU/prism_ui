@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:prism_ui/liquid_glass.dart' as prism;
+import 'package:prism_ui/navigation_bar.dart' as prism;
 
 import '../components/content.dart';
 import '../components/controls.dart';
@@ -191,7 +192,10 @@ class _GalleryState extends State<CampusUiGalleryPage>
                         Icons.widgets_outlined,
                         Icons.layers_outlined,
                       ].indexed)
-                        NavigationDestination(icon: Icon(icon), label: tabs[i]),
+                        prism.NavigationDestination(
+                          icon: Icon(icon),
+                          label: tabs[i],
+                        ),
                     ],
                   ),
                 ),

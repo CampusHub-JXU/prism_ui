@@ -6,9 +6,15 @@ import 'package:prism_ui/surface.dart';
 import 'package:prism_ui/typography.dart';
 
 class NavigationDestination {
-  const NavigationDestination({required this.icon, required this.label});
+  const NavigationDestination({
+    required this.icon,
+    required this.label,
+    this.selectedIcon,
+  });
 
   final Widget icon;
+  final Widget? selectedIcon;
+  Widget iconFor(bool selected) => selected ? selectedIcon ?? icon : icon;
   final String label;
 }
 
@@ -111,7 +117,7 @@ class _Destination extends StatelessWidget {
                           ? colorScheme.primary
                           : colorScheme.onSurfaceVariant,
                     ),
-                    child: destination.icon,
+                    child: destination.iconFor(selected),
                   ),
                 ],
               ),

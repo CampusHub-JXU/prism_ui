@@ -1,3 +1,6 @@
+import 'package:prism_ui/icons/icons.dart' as prism;
+import 'package:prism_ui/search_field.dart' as prism;
+import 'package:prism_ui/src/prism/theme.dart';
 import 'dart:async';
 import 'package:prism_ui/campus.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -148,37 +151,33 @@ void main() {
         expect(searchBox.height, 48);
         expect(t.getRect(bell).height, 48);
         expect(t.getCenter(bell).dy, searchBox.center.dy);
-        final icon = t.getRect(find.byIcon(Icons.search));
+        final icon = t.getRect(find.byType(prism.GlyphIcon).first);
         expect(icon.center.dy, searchBox.center.dy);
         expect(icon.left - searchBox.left, 12);
         final hint = t.getRect(find.text('搜索样例'));
-        expect(hint.left - icon.right, 9);
+        expect(hint.left - icon.right, 4);
         expect(hint.center.dy, closeTo(searchBox.center.dy, .5));
         if (!reduced) {
-          final styles = t
-              .widgetList<prism.LiquidGlass>(glass)
-              .map((p) => p.style);
-          expect(styles.map((s) => s.refraction), containsAll([-10, 60, 68]));
-          for (final style in styles) {
-            if (style.refraction < 0) {
-              expect(style.tint.a, mode == ThemeMode.dark ? .24 : .13);
-              expect(style.bevel, 10);
-              expect(style.hairline, 0);
-              expect(style.dispersion, 2.5);
-              continue;
-            }
-            expect((style.tint.r - style.tint.b).abs(), lessThan(.04));
-            if (style.refraction == 60) {
-              expect(style.haze, .72);
-              expect(style.hazeBlur, 15.6);
-              expect(style.contrast, mode == ThemeMode.dark ? -.4 : .4);
-              continue;
-            }
-            expect(style.hairline, 0);
-            expect(style.dispersion, inInclusiveRange(3.6, 4.8));
-            expect(style.rimBlur, inInclusiveRange(1.5, 2.2));
-            expect(style.brightness, mode == ThemeMode.dark ? 1.33 : 1);
-          }
+          final searchStyle = t
+              .widget<prism.LiquidGlass>(
+                find.descendant(of: search, matching: glass),
+              )
+              .style;
+          final colors = prismColors(Theme.of(t.element(search)).colorScheme);
+          expect(find.byType(prism.SearchField), findsOneWidget);
+          expect(searchStyle, prism.LiquidGlassStyle.pill(colors));
+          expect(
+            t
+                .widget<prism.LiquidGlass>(
+                  find.descendant(of: bell, matching: glass),
+                )
+                .style,
+            prism.LiquidGlassStyle.regular(colors),
+          );
+          expect(
+            t.widgetList<prism.LiquidGlass>(glass).map((p) => p.style),
+            contains(prism.LiquidGlassStyle.lens(colors)),
+          );
         }
         for (final type in [
           Switch,
@@ -222,7 +221,7 @@ void main() {
         await t.enterText(
           find.descendant(
             of: find.byType(CampusGlassSearchBar),
-            matching: find.byType(TextField),
+            matching: find.byType(EditableText),
           ),
           '设计',
         );
@@ -233,9 +232,14 @@ void main() {
           matching: find.byType(EditableText),
         );
         expect(t.getCenter(input).dy, closeTo(t.getCenter(search).dy, .5));
-        expect(t.getRect(search).right - t.getRect(input).right, 49);
+        expect(t.getRect(search).right - t.getRect(input).right, 53);
         expect(
-          find.descendant(of: search, matching: find.byIcon(Icons.cancel)),
+          find.descendant(
+            of: search,
+            matching: find.byWidgetPredicate(
+              (w) => w is prism.GlyphIcon && w.glyph == prism.Glyphs.clearField,
+            ),
+          ),
           findsOneWidget,
         );
         await t.testTextInput.receiveAction(TextInputAction.search);

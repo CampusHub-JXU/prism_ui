@@ -8,7 +8,7 @@ class CampusGlassDock extends StatelessWidget {
     required this.index,
     required this.onChanged,
   });
-  final List<NavigationDestination> destinations;
+  final List<prism.NavigationDestination> destinations;
   final bool lowHaze;
   final int index;
   final ValueChanged<int> onChanged;
@@ -27,7 +27,7 @@ class CampusGlassDock extends StatelessWidget {
         return Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            selected ? d.selectedIcon ?? d.icon : d.icon,
+            d.iconFor(selected),
             Text(
               d.label,
               style: const TextStyle(fontSize: 11),

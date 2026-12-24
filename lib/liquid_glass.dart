@@ -374,16 +374,16 @@ class LiquidGlassStyle {
 
   LiquidGlassStyle copyWith({
     Color? tint,
-    double? refraction,
+    double? haze,
     double? blur,
     double? hazeBlur,
   }) => LiquidGlassStyle(
     tint: tint ?? this.tint,
     contrast: contrast,
     blur: blur ?? this.blur,
-    haze: haze,
+    haze: haze ?? this.haze,
     hazeBlur: hazeBlur ?? this.hazeBlur,
-    refraction: refraction ?? this.refraction,
+    refraction: refraction,
     bevel: bevel,
     saturation: saturation,
     brightness: brightness,

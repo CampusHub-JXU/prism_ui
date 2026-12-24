@@ -152,20 +152,7 @@ class CampusListGroup extends StatelessWidget {
   @override
   Widget build(BuildContext context) => CampusCard(
     padding: EdgeInsets.zero,
-    child: Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        for (final (i, row) in children.indexed) ...[
-          if (i > 0)
-            const Divider(
-              indent: CampusSpace.lg,
-              height: 1,
-              thickness: CampusTokens.divider,
-            ),
-          row,
-        ],
-      ],
-    ),
+    child: Column(mainAxisSize: MainAxisSize.min, children: children),
   );
 }
 

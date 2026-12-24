@@ -2,6 +2,10 @@ import 'dart:math' as math;
 import 'dart:ui' show ImageFilter;
 
 import 'package:material_ui/material_ui.dart';
+import 'package:prism_ui/common_button.dart' as prism;
+import 'package:prism_ui/search_field.dart' as prism;
+import 'package:prism_ui/navigation_dock.dart' as prism;
+import 'package:prism_ui/navigation_bar.dart' as prism;
 import 'package:prism_ui/liquid_glass.dart' as prism;
 import 'package:prism_ui/popup.dart' as prism;
 import 'package:prism_ui/press_region.dart' as prism;
@@ -21,15 +25,13 @@ enum CampusGlassLevel {
 
   prism.LiquidGlassStyle apply(prism.LiquidGlassStyle style) {
     if (this == balanced) return style;
-    final clearGlass = this == clear;
     final alpha = style.tint.a;
+    final frostedGlass = this == frosted;
     return style.copyWith(
       tint: style.tint.withValues(
-        alpha: clearGlass ? alpha * .45 : alpha + (1 - alpha) * .46,
+        alpha: frostedGlass ? alpha + (1 - alpha) * .18 : alpha * .85,
       ),
-      refraction: style.refraction * (clearGlass ? 1.15 : .62),
-      blur: clearGlass ? style.blur * .6 : style.blur + 8,
-      hazeBlur: clearGlass ? style.hazeBlur * .6 : style.hazeBlur + 8,
+      haze: frostedGlass ? style.haze + (1 - style.haze) * .15 : style.haze,
     );
   }
 }
@@ -72,7 +74,14 @@ class GlassSurface extends StatelessWidget {
     final colors = Theme.of(context).colorScheme;
     final dark = colors.brightness == Brightness.dark;
     final corners = BorderRadius.circular(radius);
-    final tint = dark ? const Color(0x63090b11) : const Color(0x30ffffff);
+    final scheme = prismColors(colors);
+    final preset = menu
+        ? prism.LiquidGlassStyle.menu(scheme)
+        : lens
+        ? prism.LiquidGlassStyle.lens(scheme)
+        : !wide
+        ? prism.LiquidGlassStyle.regular(scheme)
+        : prism.LiquidGlassStyle.pill(scheme);
     final reduced = CampusMotion.reduced(context);
     return Stack(
       fit: StackFit.passthrough,
@@ -85,7 +94,7 @@ class GlassSurface extends StatelessWidget {
                         ? (dark
                               ? const Color(0xff303138)
                               : colors.primary.withValues(alpha: .14))
-                        : tint.withValues(alpha: 0.90),
+                        : colors.surface,
                     borderRadius: corners,
                     boxShadow: const [
                       BoxShadow(
@@ -99,57 +108,8 @@ class GlassSurface extends StatelessWidget {
               : prism.LiquidGlass(
                   pressed: pressed,
                   borderRadius: corners,
-                  shadows: lens
-                      ? const [
-                          BoxShadow(
-                            color: Color(0x14101835),
-                            blurRadius: 5,
-                            offset: Offset(0, 1),
-                          ),
-                        ]
-                      : const [
-                          BoxShadow(
-                            color: Color(0x14101835),
-                            blurRadius: 22,
-                            offset: Offset(0, 8),
-                          ),
-                          BoxShadow(
-                            color: Color(0x10101835),
-                            blurRadius: 10,
-                            offset: Offset(0, 3),
-                          ),
-                        ],
-                  style: CampusGlassScope.of(context).apply(
-                    menu
-                        ? prism.LiquidGlassStyle.menu(prismColors(colors))
-                        : lens
-                        ? prism.LiquidGlassStyle.lens(
-                            prismColors(colors),
-                          ).copyWith(blur: dock ? 10 : null)
-                        : wide
-                        ? prism.LiquidGlassStyle.pill(prismColors(colors))
-                        : prism.LiquidGlassStyle(
-                            tint: tint,
-                            contrast: dark ? -0.38 : 0.34,
-                            // Dock 与透镜共用一种模糊半径，无需再采样第二层雾面。
-                            blur: dock ? 10 : 2,
-                            haze: dock ? 0 : .035,
-                            hazeBlur: 8,
-                            refraction: 68,
-                            bevel: 18,
-                            saturation: 1.2,
-                            brightness: dark ? 1.33 : 1,
-                            rim: pressed ? 1 : (dark ? .68 : .82),
-                            rimBlur: 2,
-                            rimWidth: 1.45,
-                            rimFocus: 1,
-                            rimTail: 0.20,
-                            rimAdded: 0.38,
-                            endShade: 0.055,
-                            dispersion: 3.6,
-                            hairline: 0,
-                          ),
-                  ),
+                  shadows: lens || menu ? const [] : prism.dockShadows(scheme),
+                  style: CampusGlassScope.of(context).apply(preset),
                 ),
         ),
         ?child,
@@ -316,22 +276,24 @@ class CampusGlassIconButton extends StatelessWidget {
         ),
       ),
     );
+    final button = prism.IconButton(
+      onPressed: onPressed,
+      style: prism.ButtonStyle.from(
+        foregroundColor:
+            IconTheme.of(context).color ??
+            Theme.of(context).colorScheme.onSurface,
+      ),
+      padding: EdgeInsets.zero,
+      icon: iconBox,
+    );
     return Tooltip(
       message: label,
-      child: shared
-          ? Semantics(
-              button: true,
-              child: GestureDetector(
-                behavior: HitTestBehavior.opaque,
-                onTap: onPressed,
-                child: iconBox,
-              ),
-            )
-          : PressEffect(
-              glass: true,
-              onTap: onPressed,
-              child: GlassSurface(child: iconBox),
-            ),
+      child: SizedBox.square(
+        dimension: 48,
+        child: shared
+            ? button
+            : PressEffect(glass: true, child: GlassSurface(child: button)),
+      ),
     );
   }
 }
@@ -381,95 +343,33 @@ class CampusGlassSearchBar extends StatefulWidget {
 }
 
 class _SearchState extends State<CampusGlassSearchBar> {
-  bool focused = false;
-  final _focusNode = FocusNode();
-  FocusNode get focusNode => widget.focusNode ?? _focusNode;
   TextEditingController? _owned;
   TextEditingController get _controller =>
       widget.controller ?? (_owned ??= TextEditingController());
-
   @override
   void dispose() {
-    _focusNode.dispose();
     _owned?.dispose();
     super.dispose();
   }
 
   @override
-  Widget build(BuildContext context) => Focus(
-    onFocusChange: (value) => setState(() => focused = value),
-    child: SizedBox(
-      height: widget.compact ? 40 : 48,
-      child: GlassSurface(
-        focused: focused,
-        child: Material(
-          type: MaterialType.transparency,
-          child: TextFieldTapRegion(
-            child: GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              excludeFromSemantics: true,
-              onTap: focusNode.requestFocus,
-              child: Padding(
-                padding: const EdgeInsetsDirectional.only(start: 12),
-                child: Row(
-                  children: [
-                    const Icon(Icons.search, size: 20),
-                    const SizedBox(width: 9),
-                    Expanded(
-                      child: TextField(
-                        focusNode: focusNode,
-                        autofocus: widget.autofocus,
-                        autocorrect: false,
-                        enableSuggestions: false,
-                        controller: _controller,
-                        onChanged: widget.onChanged,
-                        onSubmitted: widget.onSubmitted,
-                        textInputAction: TextInputAction.search,
-                        textAlignVertical: TextAlignVertical.center,
-                        style: CampusTokens.body,
-                        onTapOutside: widget.focusNode == null
-                            ? (_) => focusNode.unfocus()
-                            : null,
-                        decoration: InputDecoration(
-                          filled: false,
-                          hintText: widget.hint,
-                          isDense: true,
-                          isCollapsed: true,
-                          contentPadding: EdgeInsets.zero,
-                          enabledBorder: InputBorder.none,
-                          border: InputBorder.none,
-                          focusedBorder: InputBorder.none,
-                        ),
-                      ),
-                    ),
-                    ValueListenableBuilder(
-                      valueListenable: _controller,
-                      builder: (context, value, _) => value.text.isEmpty
-                          ? const SizedBox(width: 12)
-                          : SizedBox(
-                              width: 49,
-                              child: IconButton(
-                                tooltip: widget.onClear == null
-                                    ? MaterialLocalizations.of(
-                                        context,
-                                      ).clearButtonTooltip
-                                    : '清除搜索',
-                                icon: const Icon(Icons.cancel, size: 24),
-                                onPressed:
-                                    widget.onClear ??
-                                    () {
-                                      _controller.clear();
-                                      widget.onChanged?.call('');
-                                    },
-                              ),
-                            ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
-        ),
+  Widget build(BuildContext context) => CampusPrismTheme(
+    child: GlassSurface(
+      wide: true,
+      child: prism.SearchField(
+        contextMenuBuilder: (context, state) =>
+            AdaptiveTextSelectionToolbar.editableText(editableTextState: state),
+        height: widget.compact ? 40 : 48,
+        controller: _controller,
+        focusNode: widget.focusNode,
+        autofocus: widget.autofocus,
+        hintText: widget.hint,
+        clearTooltip: widget.onClear == null
+            ? MaterialLocalizations.of(context).clearButtonTooltip
+            : '清除搜索',
+        onClear: widget.onClear,
+        onChanged: widget.onChanged,
+        onSubmitted: () => widget.onSubmitted?.call(_controller.text),
       ),
     ),
   );

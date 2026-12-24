@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:prism_ui/campus.dart';
 import 'package:prism_ui/liquid_glass.dart' as prism;
+import 'package:prism_ui/navigation_bar.dart' as prism;
 
 void main() {
   testWidgets('glass levels update buttons, dock and menu together', (
@@ -25,7 +26,7 @@ void main() {
                     lowHaze: true,
                     destinations: [
                       for (final label in ['Home', 'Tools', 'Me'])
-                        NavigationDestination(
+                        prism.NavigationDestination(
                           icon: const Icon(Icons.home),
                           label: label,
                         ),
@@ -53,13 +54,12 @@ void main() {
     final [clear, balanced, frosted] = styles;
     expect(balanced.length, 4);
     for (var i = 0; i < balanced.length; i++) {
-      expect(clear[i].tint.a, lessThan(balanced[i].tint.a));
-      expect(balanced[i].tint.a, lessThan(frosted[i].tint.a));
-      expect(clear[i].blur, lessThan(frosted[i].blur));
-      expect(
-        clear[i].refraction.abs(),
-        greaterThan(frosted[i].refraction.abs()),
-      );
+      final preset = balanced[i];
+      expect(clear[i].tint.a, lessThan(preset.tint.a));
+      expect(frosted[i].tint.a, greaterThan(preset.tint.a));
+      expect(frosted[i].haze, greaterThanOrEqualTo(preset.haze));
+      expect(clear[i].copyWith(tint: preset.tint), preset);
+      expect(frosted[i].copyWith(tint: preset.tint, haze: preset.haze), preset);
     }
   });
 }

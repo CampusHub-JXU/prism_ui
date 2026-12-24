@@ -8,6 +8,7 @@ import 'package:prism_ui/l10n.dart';
 import 'package:prism_ui/shape.dart';
 import 'package:prism_ui/surface.dart';
 import 'package:prism_ui/text_field.dart';
+import 'package:prism_ui/text_selection_menu.dart';
 import 'package:prism_ui/theme_data.dart';
 import 'package:prism_ui/typography.dart';
 
@@ -33,6 +34,9 @@ class SearchField extends StatefulWidget {
   final Glyph glyph;
   final String? hintText;
   final VoidCallback? onSubmitted;
+  final VoidCallback? onClear;
+  final String? clearTooltip;
+  final EditableTextContextMenuBuilder contextMenuBuilder;
   final Widget? trailing;
 
   const SearchField({
@@ -46,6 +50,9 @@ class SearchField extends StatefulWidget {
     this.glyph = Glyphs.search,
     this.hintText,
     this.onSubmitted,
+    this.onClear,
+    this.clearTooltip,
+    this.contextMenuBuilder = TextSelectionMenu.editableText,
     this.trailing,
   });
 
@@ -72,10 +79,13 @@ class _SearchFieldState extends State<SearchField> {
 
   @override
   Widget build(BuildContext context) {
-    final localizations = UiLocalizations.of(context);
     final colorScheme = Theme.of(context).colorScheme;
     final remote = RemoteFocusAdapter.isEnabledOf(context);
-    final pill = AppShape.input.copyWith(borderRadius: AppRadius.full);
+    // Keep the border stable when a pinned header rebuilds during layout.
+    const pill = AppInputBorder(
+      borderRadius: AppRadius.full,
+      borderSide: BorderSide.none,
+    );
     final trailing = widget.trailing;
     return ListenableBuilder(
       listenable: Listenable.merge([_controller, FocusMovedByKey.instance]),
@@ -83,6 +93,7 @@ class _SearchFieldState extends State<SearchField> {
         final empty = _controller.text.isEmpty;
         final ringed = remote || FocusMovedByKey.instance.value;
         return TextField(
+          contextMenuBuilder: widget.contextMenuBuilder,
           controller: _controller,
           focusNode: widget.focusNode,
           autofocus: widget.autofocus,
@@ -101,12 +112,12 @@ class _SearchFieldState extends State<SearchField> {
             ),
             filled: widget.fill != null,
             fillColor: widget.fill,
-            hintText: widget.hintText ?? localizations.search,
-            border: pill.copyWith(borderSide: BorderSide.none),
-            enabledBorder: pill.copyWith(borderSide: BorderSide.none),
-            focusedBorder: pill.copyWith(
-              borderSide: ringed ? focusRingSide(colorScheme) : BorderSide.none,
-            ),
+            hintText: widget.hintText ?? UiLocalizations.of(context).search,
+            border: pill,
+            enabledBorder: pill,
+            focusedBorder: ringed
+                ? pill.copyWith(borderSide: focusRingSide(colorScheme))
+                : pill,
             contentPadding: EdgeInsetsDirectional.only(
               end: empty && trailing == null ? 12 : 0,
             ),
@@ -127,8 +138,10 @@ class _SearchFieldState extends State<SearchField> {
                         SizedBox(
                           width: _clearReach,
                           child: IconButton(
-                            tooltip: localizations.clearSearch,
-                            onPressed: _handleClear,
+                            tooltip:
+                                widget.clearTooltip ??
+                                UiLocalizations.of(context).clearSearch,
+                            onPressed: widget.onClear ?? _handleClear,
                             style: ButtonStyle.from(
                               foregroundColor: colorScheme.onSurface,
                             ),

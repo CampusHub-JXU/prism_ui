@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:prism_ui/liquid_glass.dart' as prism;
+import 'package:prism_ui/navigation_bar.dart' as prism;
 import 'package:prism_ui/switch.dart' as prism;
 import 'package:prism_ui/slider.dart' as prism;
 
@@ -277,7 +278,7 @@ void main() {
                     ? CampusGlassDock(
                         destinations: [
                           for (final label in labels.values)
-                            NavigationDestination(
+                            prism.NavigationDestination(
                               icon: const Icon(Icons.star),
                               label: label,
                             ),
