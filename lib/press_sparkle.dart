@@ -2,11 +2,12 @@ import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:flutter/widgets.dart';
+import 'package:prism_ui/src/shader_asset.dart';
 
 /// Sparkles sent out from where presses landed on a surface, or from its
 /// center for a key, drawn and timed as Material's InkSparkle.
 class PressSparkles extends ChangeNotifier {
-  static const _shaderAsset = 'packages/prism_ui/shaders/ink_sparkle.frag';
+  static const _shaderAsset = 'shaders/ink_sparkle.frag';
   static ui.FragmentProgram? _program;
   static Future<void>? _loading;
 
@@ -20,7 +21,7 @@ class PressSparkles extends ChangeNotifier {
     required TickerProvider vsync,
     required Duration Function(Duration duration) timing,
   }) {
-    _loading ??= ui.FragmentProgram.fromAsset(_shaderAsset).then(
+    _loading ??= loadPrismShader(_shaderAsset).then(
       (program) => _program = program,
       onError: (Object error, StackTrace stack) => FlutterError.reportError(
         FlutterErrorDetails(

@@ -21,18 +21,18 @@ import 'package:flutter/widgets.dart';
 
 import 'liquid_glass.dart';
 
-const double _barHeight = 62;
+const double _barHeight = 74;
 const double _barPadding = 4;
-const double _edgeMargin = 21;
+const double _edgeMargin = 16;
 const double _shadowRoom = 8;
 const double _hitSlop = 8;
 const double _maxItemExtent = 86;
 const double _minLensWidth = 84;
-const _fullWidthCount = 5;
+const _fullWidthCount = 3;
 const double _iconSize = 28;
 const double _labelGap = 2;
 const double _labelInset = 2;
-const double _labelSize = 10;
+const double _labelSize = 11;
 const double _labelLeading = 14.5;
 const double _minLabelSize = 9;
 const double _pressGrowth = 1 / 8;

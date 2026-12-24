@@ -1,0 +1,108 @@
+import 'dart:ui' as ui;
+
+import 'package:prism_ui/campus.dart';
+import 'package:flutter/rendering.dart' show RenderRepaintBoundary;
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+
+void main() {
+  for (final (reduced, dark) in [
+    (false, false),
+    (false, true),
+    (true, false),
+  ]) {
+    testWidgets(
+      'popup blurs detail but transmits broad bands, reduced=$reduced dark=$dark',
+      (t) async {
+        final frame = GlobalKey();
+        int? picked;
+        await t.pumpWidget(
+          RepaintBoundary(
+            key: frame,
+            child: MaterialApp(
+              theme: dark ? ThemeData.dark() : ThemeData.light(),
+              home: Scaffold(
+                body: CampusMotionScope(
+                  reduceMotion: reduced,
+                  child: Stack(
+                    children: [
+                      const Positioned.fill(
+                        child: CustomPaint(painter: _Bands()),
+                      ),
+                      Positioned(
+                        left: 80,
+                        top: 30,
+                        child: Builder(
+                          builder: (context) => TextButton(
+                            onPressed: () async {
+                              picked = await showCampusGlassMenu(
+                                context,
+                                items: {for (int i = 0; i < 24; i++) i: 'W$i'},
+                                selected: 2,
+                                icons: const {2: Icons.today},
+                              );
+                            },
+                            child: const Text('open'),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+        await t.tap(find.text('open'));
+        await t.pumpAndSettle();
+        final panel = find.byType(CampusGlassPopoverMenu<int>);
+        final bounds = t.getRect(panel);
+        expect(bounds.height, 400);
+        expect(find.byIcon(Icons.check), findsOneWidget);
+        expect(find.byIcon(Icons.today), findsOneWidget);
+        expect(
+          find.descendant(of: panel, matching: find.byType(BackdropFilter)),
+          findsOneWidget,
+        );
+        final pixels = await t.runAsync(() async {
+          final boundary =
+              frame.currentContext!.findRenderObject()!
+                  as RenderRepaintBoundary;
+          final image = await boundary.toImage();
+          try {
+            return await image.toByteData(format: ui.ImageByteFormat.rawRgba);
+          } finally {
+            image.dispose();
+          }
+        });
+        final stride = t.getSize(find.byKey(frame)).width.toInt();
+        int red(int x, int y) => pixels!.getUint8((y * stride + x) * 4);
+        // Same four-pixel stripes inside and outside the menu, away from text.
+        expect((red(401, 301) - red(401, 305)).abs(), greaterThan(240));
+        expect((red(250, 301) - red(250, 305)).abs(), lessThan(8));
+        expect(red(250, 410) - red(250, 225), greaterThan(10));
+        await t.ensureVisible(find.text('W23'));
+        await t.pumpAndSettle();
+        await t.tap(find.text('W23'));
+        await t.pumpAndSettle();
+        expect(picked, 23);
+      },
+    );
+  }
+}
+
+class _Bands extends CustomPainter {
+  const _Bands();
+  @override
+  void paint(Canvas canvas, Size size) {
+    canvas.drawColor(Colors.white, BlendMode.src);
+    final black = Paint()..color = Colors.black;
+    canvas.drawRect(Rect.fromLTWH(0, 0, size.width, 260), black);
+    for (double y = 260; y < 360; y += 8) {
+      canvas.drawRect(Rect.fromLTWH(0, y, size.width, 4), black);
+    }
+  }
+
+  @override
+  bool shouldRepaint(_Bands oldDelegate) => false;
+}

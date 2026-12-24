@@ -194,7 +194,9 @@ class _SwitchState extends State<Switch> with TickerProviderStateMixin {
     );
     final trackColor = enabled
         ? Color.lerp(
-            colorScheme.surfaceContainerHighest,
+            colorScheme.brightness == Brightness.light
+                ? const Color(0xffe5e5ea)
+                : const Color(0xff48484a),
             colorScheme.primary,
             on,
           )
@@ -203,20 +205,13 @@ class _SwitchState extends State<Switch> with TickerProviderStateMixin {
             colorScheme.onSurface.withValues(alpha: 0.12),
             on,
           );
-    final thumbColor = enabled
-        ? Color.lerp(colorScheme.outline, colorScheme.onPrimary, on)!
-        : Color.lerp(
-            colorScheme.onSurface.withValues(alpha: 0.38),
-            colorScheme.surface,
-            on,
-          )!;
+    const thumbColor = Colors.white;
     final shadows = [
-      if (lift > 0)
-        BoxShadow(
-          color: colorScheme.shadow.withValues(alpha: 0.2 * lift),
-          offset: const Offset(0, 2),
-          blurRadius: 6,
-        ),
+      BoxShadow(
+        color: colorScheme.shadow.withValues(alpha: .12 + .08 * lift),
+        offset: const Offset(0, 2),
+        blurRadius: 6,
+      ),
     ];
     final lens = LiquidGlassScope.of(context) && lift > 0;
     final thumbFill = lens

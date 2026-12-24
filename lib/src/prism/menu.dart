@@ -1,0 +1,227 @@
+part of 'glass.dart';
+
+const _menuRadius = CampusRadius.sheet;
+
+class CampusGlassPopoverMenu<T> extends StatelessWidget {
+  const CampusGlassPopoverMenu({
+    super.key,
+    required this.items,
+    required this.onSelected,
+    this.selected,
+    this.icons = const {},
+    this.width = 232,
+    this.maxHeight = 400,
+  });
+
+  final Map<T, String> items;
+  final ValueChanged<T> onSelected;
+  final T? selected;
+  final Map<T, IconData> icons;
+  final double width, maxHeight;
+
+  @override
+  Widget build(BuildContext context) {
+    final media = MediaQuery.of(context);
+    final available =
+        media.size.height - media.padding.vertical - media.viewInsets.vertical;
+    return ConstrainedBox(
+      constraints: BoxConstraints(
+        maxHeight: math.min(
+          math.min(400.0, maxHeight),
+          math.max(0, available * 2 / 3),
+        ),
+      ),
+      child: SizedBox(
+        width: width,
+        child: Stack(
+          fit: StackFit.passthrough,
+          children: [
+            // Sample the live overlay before Prism draws its pane. This also
+            // works while shaders load and when reduced motion skips the pane.
+            Positioned.fill(
+              child: ClipRSuperellipse(
+                borderRadius: BorderRadius.circular(_menuRadius),
+                child: BackdropFilter(
+                  filter: ImageFilter.blur(sigmaX: 12, sigmaY: 12),
+                  child: const SizedBox.expand(),
+                ),
+              ),
+            ),
+            GlassSurface(
+              menu: true,
+              radius: _menuRadius,
+              child: Material(
+                type: MaterialType.transparency,
+                child: SingleChildScrollView(
+                  primary: false,
+                  padding: const EdgeInsets.all(8),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      for (final entry in items.entries) _row(context, entry),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _row(BuildContext context, MapEntry<T, String> entry) {
+    final colors = Theme.of(context).colorScheme;
+    // Older callers include the check in their localized label.
+    final marked = entry.value.endsWith(' ✓');
+    final active = selected == null ? marked : selected == entry.key;
+    final ink = active ? colors.primary : colors.onSurface;
+    final row = Semantics(
+      selected: active,
+      child: prism.PressRegion(
+        shape: prism.AppShape.all(CampusRadius.sm),
+        overlay: prism.PressRegion.pressOverlay,
+        enableFeedback: !CampusMotion.reduced(context),
+        fill: active ? colors.primary.withValues(alpha: .14) : null,
+        onTap: () => onSelected(entry.key),
+        child: Container(
+          constraints: const BoxConstraints(minHeight: 48),
+          padding: const EdgeInsets.all(12),
+          child: Row(
+            children: [
+              if (icons.isNotEmpty) ...[
+                SizedBox.square(
+                  dimension: 20,
+                  child: Center(
+                    child: Icon(icons[entry.key], size: 20, color: ink),
+                  ),
+                ),
+                const SizedBox(width: 12),
+              ],
+              Expanded(
+                child: Text(
+                  entry.value,
+                  style: CampusTokens.body.copyWith(
+                    color: ink,
+                    fontWeight: active ? FontWeight.w700 : FontWeight.w500,
+                  ),
+                ),
+              ),
+              if (active && !marked) Icon(Icons.check, size: 20, color: ink),
+            ],
+          ),
+        ),
+      ),
+    );
+    return active && selected != null ? _RevealSelection(child: row) : row;
+  }
+}
+
+class _RevealSelection extends StatefulWidget {
+  const _RevealSelection({required this.child});
+  final Widget child;
+  @override
+  State<_RevealSelection> createState() => _RevealSelectionState();
+}
+
+class _RevealSelectionState extends State<_RevealSelection> {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) Scrollable.ensureVisible(context, alignment: .5);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.child;
+}
+
+// Prism reads its theme and glass scope above the page in buildTransitions.
+class _CampusPopupRoute<T> extends prism.AnchoredPopupRoute<T> {
+  _CampusPopupRoute({
+    required super.anchorOf,
+    required super.builder,
+    required super.barrierLabel,
+    required this.themes,
+    required this.reduced,
+  }) : super(placement: prism.PopupPlacement.belowPoint);
+
+  final CapturedThemes themes;
+  final bool reduced;
+
+  @override
+  Duration get transitionDuration =>
+      reduced ? Duration.zero : super.transitionDuration;
+  @override
+  Duration get reverseTransitionDuration =>
+      reduced ? Duration.zero : super.reverseTransitionDuration;
+
+  @override
+  Widget buildTransitions(
+    BuildContext context,
+    Animation<double> animation,
+    Animation<double> secondaryAnimation,
+    Widget child,
+  ) => themes.wrap(
+    CampusPrismTheme(
+      child: Builder(
+        builder: (context) => super.buildTransitions(
+          context,
+          animation,
+          secondaryAnimation,
+          child,
+        ),
+      ),
+    ),
+  );
+}
+
+/// Pass the trigger's own BuildContext to position the menu at its edge.
+Future<T?> showCampusGlassMenu<T>(
+  BuildContext anchor, {
+  required Map<T, String> items,
+  T? selected,
+  Map<T, IconData> icons = const {},
+  double width = 232,
+  double maxHeight = 400,
+  double anchorGap = 0,
+}) {
+  final nav = Navigator.of(anchor);
+  final overlay = nav.overlay!.context.findRenderObject()! as RenderBox;
+  CampusMotion.hapticLight(anchor);
+  return nav.push(
+    _CampusPopupRoute<T>(
+      reduced: CampusMotion.reduced(anchor),
+      themes: InheritedTheme.capture(from: anchor, to: nav.context),
+      barrierLabel: MaterialLocalizations.of(anchor).modalBarrierDismissLabel,
+      anchorOf: () {
+        if (!anchor.mounted || !overlay.attached) return null;
+        final box = anchor.findRenderObject();
+        if (box is! RenderBox || !box.attached || !box.hasSize) return null;
+        final rect = MatrixUtils.transformRect(
+          box.getTransformTo(overlay),
+          Offset.zero & box.size,
+        );
+        return Rect.fromLTRB(
+          rect.left,
+          rect.top - anchorGap,
+          rect.right,
+          rect.bottom + anchorGap,
+        );
+      },
+      builder: (context) => CampusGlassPopoverMenu<T>(
+        key: const ValueKey('campus.popover'),
+        items: items,
+        selected: selected,
+        icons: icons,
+        width: width,
+        maxHeight: maxHeight,
+        onSelected: (key) {
+          if (ModalRoute.isCurrentOf(context) == true) nav.pop(key);
+        },
+      ),
+    ),
+  );
+}

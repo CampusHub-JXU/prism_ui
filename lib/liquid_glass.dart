@@ -8,11 +8,12 @@ import 'package:prism_ui/color.dart';
 import 'package:prism_ui/common_button.dart';
 import 'package:prism_ui/context.dart';
 import 'package:prism_ui/shape.dart';
+import 'package:prism_ui/src/shader_asset.dart';
 import 'package:prism_ui/theme_data.dart';
 
 part 'liquid_glass_capture.dart';
 
-const _shaderAsset = 'packages/prism_ui/shaders/liquid_glass.frag';
+const _shaderAsset = 'shaders/liquid_glass.frag';
 const _glowIn = Duration(milliseconds: 120);
 const _glowOut = Duration(milliseconds: 360);
 const double _glowSpread = 3;
@@ -280,18 +281,18 @@ class LiquidGlassStyle {
   factory LiquidGlassStyle.lens(ColorScheme colorScheme) {
     final dark = colorScheme.brightness == Brightness.dark;
     return LiquidGlassStyle(
-      tint: Colors.transparent,
-      blur: 0,
-      refraction: -4.3,
-      bevel: 5.5,
-      saturation: 1,
+      tint: colorScheme.primary.withValues(alpha: dark ? .24 : .13),
+      blur: 1,
+      refraction: -10,
+      bevel: 10,
+      saturation: 1.15,
       brightness: dark ? 1.33 : 1,
-      rim: dark ? 0.3 : 0.6,
-      rimWidth: 1.1,
-      endShade: 0.045,
-      dispersion: 6.5,
-      rimBlur: 1.5,
-      hairline: 0.42,
+      rim: dark ? .68 : .95,
+      rimWidth: 1.7,
+      endShade: .015,
+      dispersion: 2.5,
+      rimBlur: 1.4,
+      hairline: 0,
     );
   }
 
@@ -371,28 +372,32 @@ class LiquidGlassStyle {
     );
   }
 
-  LiquidGlassStyle copyWith({double? blur, double? hazeBlur}) =>
-      LiquidGlassStyle(
-        tint: tint,
-        contrast: contrast,
-        blur: blur ?? this.blur,
-        haze: haze,
-        hazeBlur: hazeBlur ?? this.hazeBlur,
-        refraction: refraction,
-        bevel: bevel,
-        saturation: saturation,
-        brightness: brightness,
-        rim: rim,
-        rimWidth: rimWidth,
-        rimTail: rimTail,
-        rimFocus: rimFocus,
-        rimAdded: rimAdded,
-        endShade: endShade,
-        dispersion: dispersion,
-        rimBlur: rimBlur,
-        hairline: hairline,
-        hairlineSide: hairlineSide,
-      );
+  LiquidGlassStyle copyWith({
+    Color? tint,
+    double? refraction,
+    double? blur,
+    double? hazeBlur,
+  }) => LiquidGlassStyle(
+    tint: tint ?? this.tint,
+    contrast: contrast,
+    blur: blur ?? this.blur,
+    haze: haze,
+    hazeBlur: hazeBlur ?? this.hazeBlur,
+    refraction: refraction ?? this.refraction,
+    bevel: bevel,
+    saturation: saturation,
+    brightness: brightness,
+    rim: rim,
+    rimWidth: rimWidth,
+    rimTail: rimTail,
+    rimFocus: rimFocus,
+    rimAdded: rimAdded,
+    endShade: endShade,
+    dispersion: dispersion,
+    rimBlur: rimBlur,
+    hairline: hairline,
+    hairlineSide: hairlineSide,
+  );
 
   static LiquidGlassStyle lerp(
     LiquidGlassStyle a,
@@ -1330,8 +1335,7 @@ abstract final class _GlassProgram {
 
   static void forget(VoidCallback onLoaded) => _waiting.remove(onLoaded);
 
-  static Future<ui.FragmentProgram> _load() =>
-      ui.FragmentProgram.fromAsset(_shaderAsset);
+  static Future<ui.FragmentProgram> _load() => loadPrismShader(_shaderAsset);
 }
 
 class _LiquidGlassLayer extends Layer {
