@@ -320,6 +320,39 @@ class CampusGlassFloatingPill extends StatelessWidget {
   );
 }
 
+/// 玻璃卡片可整面点击，也可由内部 InkWell 分别处理各行操作。
+class CampusGlassCard extends StatelessWidget {
+  const CampusGlassCard({
+    super.key,
+    required this.child,
+    this.radius = CampusRadius.lg,
+    this.padding = EdgeInsets.zero,
+    this.onTap,
+    this.wide = false,
+  });
+
+  final Widget child;
+  final double radius;
+  final EdgeInsetsGeometry padding;
+  final VoidCallback? onTap;
+  final bool wide;
+
+  @override
+  Widget build(BuildContext context) => CampusPrismTheme(
+    child: PressEffect(
+      onTap: onTap,
+      child: GlassSurface(
+        radius: radius,
+        wide: wide,
+        child: Material(
+          type: MaterialType.transparency,
+          child: Padding(padding: padding, child: child),
+        ),
+      ),
+    ),
+  );
+}
+
 class CampusGlassSearchBar extends StatefulWidget {
   const CampusGlassSearchBar({
     super.key,
