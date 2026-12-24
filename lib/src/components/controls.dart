@@ -16,7 +16,16 @@ class CampusButton extends StatelessWidget {
     required this.onPressed,
     this.variant = CampusButtonVariant.primary,
     this.destructive = false,
-  });
+  }) : icon = null;
+  const CampusButton.icon({
+    super.key,
+    required Widget label,
+    required this.icon,
+    required this.onPressed,
+    this.variant = CampusButtonVariant.primary,
+    this.destructive = false,
+  }) : child = label;
+  final Widget? icon;
   final Widget child;
   final VoidCallback? onPressed;
   final CampusButtonVariant variant;
@@ -43,7 +52,16 @@ class CampusButton extends StatelessWidget {
                 color: ink,
                 fontWeight: FontWeight.w600,
               ),
-              child: child,
+              child: icon == null
+                  ? child
+                  : Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        icon!,
+                        const SizedBox(width: 8),
+                        Flexible(child: child),
+                      ],
+                    ),
             ),
           ),
         ),

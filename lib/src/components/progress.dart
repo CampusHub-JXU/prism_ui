@@ -5,26 +5,38 @@ import 'package:material_ui/material_ui.dart';
 import '../tokens/campus_motion.dart';
 
 class CampusProgressBar extends StatelessWidget {
-  const CampusProgressBar({super.key, required this.value})
-    : assert(value >= 0 && value <= 1);
-  final double value;
+  const CampusProgressBar({super.key, this.value, this.color, this.height = 3})
+    : assert(value == null || (value >= 0 && value <= 1));
+  final double? value;
+  final Color? color;
+  final double height;
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
+    final value = this.value;
+    if (value == null) {
+      return LinearProgressIndicator(
+        value: CampusMotion.reduced(context) ? 0 : null,
+        minHeight: height,
+        color: color ?? colors.primary,
+        backgroundColor: colors.onSurface.withValues(alpha: .12),
+        borderRadius: BorderRadius.circular(height / 2),
+      );
+    }
     return Semantics(
       value: '${(value * 100).round()}%',
       child: ClipRRect(
-        borderRadius: BorderRadius.circular(1.5),
+        borderRadius: BorderRadius.circular(height / 2),
         child: Container(
-          height: 3,
+          height: height,
           color: colors.onSurface.withValues(alpha: .12),
           alignment: AlignmentDirectional.centerStart,
           child: FractionallySizedBox(
             widthFactor: value,
             child: DecoratedBox(
               decoration: BoxDecoration(
-                color: colors.primary,
-                borderRadius: BorderRadius.circular(1.5),
+                color: color ?? colors.primary,
+                borderRadius: BorderRadius.circular(height / 2),
               ),
               child: const SizedBox.expand(),
             ),
@@ -36,8 +48,9 @@ class CampusProgressBar extends StatelessWidget {
 }
 
 class CampusSpinner extends StatefulWidget {
-  const CampusSpinner({super.key, this.size = 22});
+  const CampusSpinner({super.key, this.size = 22, this.color});
   final double size;
+  final Color? color;
   @override
   State<CampusSpinner> createState() => _SpinnerState();
 }
@@ -71,7 +84,7 @@ class _SpinnerState extends State<CampusSpinner>
       turns: turns,
       child: CustomPaint(
         size: Size.square(widget.size),
-        painter: _Arc(Theme.of(context).colorScheme.primary),
+        painter: _Arc(widget.color ?? Theme.of(context).colorScheme.primary),
       ),
     ),
   );
