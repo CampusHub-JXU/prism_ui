@@ -1,6 +1,7 @@
 import 'dart:ui' as ui;
 
 import 'package:prism_ui/campus.dart';
+import 'package:prism_ui/popup.dart' show PopupMenuCard;
 import 'package:flutter/rendering.dart' show RenderRepaintBoundary;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -54,12 +55,44 @@ void main() {
           ),
         );
         await t.tap(find.text('open'));
+        await t.pump();
+        if (!reduced) {
+          expect(
+            find.descendant(
+              of: find.byType(CampusGlassPopoverMenu<int>),
+              matching: find.byType(BackdropFilter),
+            ),
+            findsNothing,
+          );
+          expect(
+            t.widget<PopupMenuCard>(find.byType(PopupMenuCard)).bare,
+            isTrue,
+          );
+        }
         await t.pumpAndSettle();
+        if (!reduced) {
+          final card = t.widget<PopupMenuCard>(find.byType(PopupMenuCard));
+          expect(card.bare, isFalse);
+          expect(card.shadows, isNotEmpty);
+          expect(card.rim, isNotNull);
+        }
         final panel = find.byType(CampusGlassPopoverMenu<int>);
         final bounds = t.getRect(panel);
         expect(bounds.height, 400);
         expect(find.byIcon(Icons.check), findsOneWidget);
         expect(find.byIcon(Icons.today), findsOneWidget);
+        final scheme = Theme.of(t.element(panel)).colorScheme;
+        final ink = t.widget<Icon>(find.byIcon(Icons.today)).color!;
+        expect(t.widget<Text>(find.text('W2')).style!.color, ink);
+        if (dark) {
+          expect(
+            (ink.computeLuminance() + .05) /
+                (scheme.surface.computeLuminance() + .05),
+            greaterThan(4.5),
+          );
+        } else {
+          expect(ink, scheme.primary);
+        }
         expect(
           find.descendant(of: panel, matching: find.byType(BackdropFilter)),
           findsOneWidget,

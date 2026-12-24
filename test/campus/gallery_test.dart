@@ -197,7 +197,7 @@ void main() {
         final menu = find.byType(CampusGlassPopoverMenu<bool>);
         expect(Theme.of(t.element(menu)).scaffoldBackgroundColor, canvas);
         expect(
-          find.descendant(of: menu, matching: glass),
+          find.descendant(of: menu, matching: find.byType(prism.PopupMenuCard)),
           reduced ? findsNothing : findsOneWidget,
         );
         await tap(t, '全部已读');

@@ -132,11 +132,12 @@ class LiquidGlassStyle {
             tint: _darkGlassTint(colorScheme).withValues(alpha: 0.62),
             contrast: -0.4,
             saturation: 2.84,
-            rim: 0.28,
+            rim: 0.22,
             rimWidth: 1.2,
             rimTail: 0.17,
-            rimFocus: 1,
-            rimAdded: 0.38,
+            rimFocus: .65,
+            rimAdded: .18,
+            rimBlur: 1,
             hairlineSide: 0.75,
           )
         : const LiquidGlassStyle(
@@ -163,7 +164,9 @@ class LiquidGlassStyle {
             haze: 0.72,
             hazeBlur: 15.6,
             saturation: 1.925,
-            rim: 0.35,
+            rim: .28,
+            rimBlur: 1,
+            hairlineSide: .75,
           )
         : const LiquidGlassStyle(
             tint: Color(0x93F4F4F4),
@@ -281,18 +284,18 @@ class LiquidGlassStyle {
   factory LiquidGlassStyle.lens(ColorScheme colorScheme) {
     final dark = colorScheme.brightness == Brightness.dark;
     return LiquidGlassStyle(
-      tint: colorScheme.primary.withValues(alpha: dark ? .24 : .13),
+      tint: colorScheme.primary.withValues(alpha: dark ? .10 : .13),
       blur: 1,
       refraction: -10,
       bevel: 10,
       saturation: 1.15,
       brightness: dark ? 1.33 : 1,
-      rim: dark ? .68 : .95,
+      rim: dark ? .38 : .95,
       rimWidth: 1.7,
-      endShade: .015,
-      dispersion: 2.5,
+      endShade: dark ? .045 : .015,
+      dispersion: dark ? 4 : 2.5,
       rimBlur: 1.4,
-      hairline: 0,
+      hairline: dark ? .42 : 0,
     );
   }
 
@@ -553,7 +556,7 @@ class LiquidGlassRim {
 
   factory LiquidGlassRim.menu(ColorScheme colorScheme) =>
       colorScheme.brightness == Brightness.dark
-      ? const LiquidGlassRim(side: 0.27, corner: 0.1, flat: 0.02, shine: 0.22)
+      ? const LiquidGlassRim(side: 0.27, corner: 0.1, flat: 0.02, shine: 0.32)
       : const LiquidGlassRim(side: 0.25, corner: 0.15, flat: 0.09, shine: 0.16);
 
   final double side;

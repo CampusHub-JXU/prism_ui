@@ -40,14 +40,20 @@ class CampusGlassPopoverMenu<T> extends StatelessWidget {
         child: Stack(
           fit: StackFit.passthrough,
           children: [
-            // Sample the live overlay before Prism draws its pane. This also
-            // works while shaders load and when reduced motion skips the pane.
+            // Keep the fallback blur off the route's moving glass.
             Positioned.fill(
-              child: ClipRSuperellipse(
-                borderRadius: BorderRadius.circular(_menuRadius),
-                child: BackdropFilter(
-                  filter: ImageFilter.blur(sigmaX: 12, sigmaY: 12),
-                  child: const SizedBox.expand(),
+              child: ValueListenableBuilder<bool>(
+                valueListenable: prism.AnchoredPopupRoute.platterOf(context),
+                builder: (context, bare, blur) =>
+                    bare && !CampusMotion.reduced(context)
+                    ? const SizedBox.shrink()
+                    : blur!,
+                child: ClipRSuperellipse(
+                  borderRadius: BorderRadius.circular(_menuRadius),
+                  child: BackdropFilter(
+                    filter: ImageFilter.blur(sigmaX: 12, sigmaY: 12),
+                    child: const SizedBox.expand(),
+                  ),
                 ),
               ),
             ),
@@ -85,8 +91,10 @@ class CampusGlassPopoverMenu<T> extends StatelessWidget {
     final accent = danger ? colors.error : colors.primary;
     final ink = !canSelect
         ? Theme.of(context).disabledColor
-        : active || danger
-        ? accent
+        : danger
+        ? colors.error
+        : active
+        ? _selectionInk(colors)
         : colors.onSurface;
     final row = Semantics(
       enabled: canSelect,
@@ -180,11 +188,15 @@ class _CampusPopupRoute<T> extends prism.AnchoredPopupRoute<T> {
   ) => themes.wrap(
     CampusPrismTheme(
       child: Builder(
-        builder: (context) => super.buildTransitions(
-          context,
-          animation,
-          secondaryAnimation,
-          child,
+        builder: (context) => FadeTransition(
+          // The first layout reveals the selected row before it becomes visible.
+          opacity: animation.drive(CurveTween(curve: const Interval(0, .2))),
+          child: super.buildTransitions(
+            context,
+            animation,
+            secondaryAnimation,
+            child,
+          ),
         ),
       ),
     ),

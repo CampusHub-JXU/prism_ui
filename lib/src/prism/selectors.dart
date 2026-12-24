@@ -169,6 +169,7 @@ class _SelectorState extends State<_Selector> with TickerProviderStateMixin {
   Widget build(BuildContext context) {
     final rtl = Directionality.of(context) == TextDirection.rtl;
     final colors = Theme.of(context).colorScheme;
+    final selectedInk = _selectionInk(colors);
     final last = widget.count - 1;
     final selected = drag?.round() ?? widget.index;
     return prism.LiquidGlassGroup(
@@ -286,14 +287,14 @@ class _SelectorState extends State<_Selector> with TickerProviderStateMixin {
                                 child: IconTheme.merge(
                                   data: IconThemeData(
                                     color: selected == i
-                                        ? colors.primary
+                                        ? selectedInk
                                         : colors.onSurface,
                                     size: widget.dock ? 28 : 23,
                                   ),
                                   child: DefaultTextStyle.merge(
                                     style: TextStyle(
                                       color: selected == i
-                                          ? colors.primary
+                                          ? selectedInk
                                           : colors.onSurface,
                                       fontWeight: selected == i
                                           ? FontWeight.w700

@@ -18,11 +18,11 @@ prism.ColorScheme prismColors(ColorScheme c) => prism.ColorScheme(
   onSurface: c.onSurface,
   onSurfaceVariant: c.onSurfaceVariant,
   surfaceContainer: c.brightness == Brightness.dark
-      ? const Color(0xff101116)
+      ? c.surfaceContainer
       : Colors.white,
   surfaceContainerHighest: c.surfaceContainerHighest,
   surfaceBright: c.brightness == Brightness.dark
-      ? const Color(0xff202127)
+      ? c.surfaceBright
       : Colors.white,
 );
 

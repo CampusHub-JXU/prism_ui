@@ -18,6 +18,10 @@ import 'theme.dart';
 part 'menu.dart';
 part 'selectors.dart';
 
+Color _selectionInk(ColorScheme colors) => colors.brightness == Brightness.dark
+    ? Color.lerp(colors.primary, colors.onSurface, .75)!
+    : colors.primary;
+
 enum CampusGlassLevel {
   clear,
   balanced,
@@ -83,6 +87,23 @@ class GlassSurface extends StatelessWidget {
         ? prism.LiquidGlassStyle.regular(scheme)
         : prism.LiquidGlassStyle.pill(scheme);
     final reduced = CampusMotion.reduced(context);
+    if (menu && !reduced) {
+      return ValueListenableBuilder<bool>(
+        valueListenable: prism.AnchoredPopupRoute.platterOf(context),
+        builder: (context, bare, content) => prism.PopupMenuCard(
+          grow: 1,
+          origin: null,
+          shadows: prism.menuShadows(scheme),
+          fill: colors.surface,
+          dim: Colors.transparent,
+          glass: CampusGlassScope.of(context).apply(preset),
+          rim: prism.LiquidGlassRim.menu(scheme),
+          bare: bare,
+          child: content,
+        ),
+        child: child,
+      );
+    }
     return Stack(
       fit: StackFit.passthrough,
       children: [
@@ -108,7 +129,7 @@ class GlassSurface extends StatelessWidget {
               : prism.LiquidGlass(
                   pressed: pressed,
                   borderRadius: corners,
-                  shadows: lens || menu ? const [] : prism.dockShadows(scheme),
+                  shadows: lens ? const [] : prism.dockShadows(scheme),
                   style: CampusGlassScope.of(context).apply(preset),
                 ),
         ),

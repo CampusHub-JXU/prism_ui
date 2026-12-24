@@ -145,6 +145,11 @@ final _foldSpring = SpringDescription.withDurationAndBounce(
 );
 
 class AnchoredPopupRoute<T> extends PopupRoute<T> {
+  /// While the route paints the glass, the menu only paints its contents.
+  static ValueListenable<bool> platterOf(BuildContext context) =>
+      _PopupScope.maybeOf(context)?.platter ??
+      const AlwaysStoppedAnimation(false);
+
   AnchoredPopupRoute({
     required this.builder,
     required this.anchorOf,
@@ -310,7 +315,7 @@ class AnchoredPopupRoute<T> extends PopupRoute<T> {
     return SurfaceScope(
       level: SurfaceLevel.floatingOf(context.colorScheme),
       child: _PopupScope(
-        platter: _platter,
+        platter: expressive ? _platter : const AlwaysStoppedAnimation(false),
         press: _press,
         surface: _surface,
         runPicked: _runPicked,
@@ -786,6 +791,25 @@ class _RenderPopupMorph extends RenderProxyBox {
   _Opening _openingOf(double time, Rect card) {
     final anchor = _dropAnchor;
     final progress = _open.x(time);
+    if (_sourceImage == null) {
+      // Without a source snapshot, grow the card from its nearest edge.
+      final t = progress.clamp(0.0, 1.0);
+      final pivot = Offset(
+        anchor.center.dx.clamp(card.left, card.right),
+        anchor.center.dy.clamp(card.top, card.bottom),
+      );
+      final factor = lerpDouble(.8, 1, t)!;
+      return (
+        platter: Rect.fromCenter(
+          center: Offset.lerp(pivot, card.center, factor)!,
+          width: card.width * factor,
+          height: card.height * factor,
+        ),
+        radius: _cardRadius * factor,
+        droplet: null,
+        progress: t,
+      );
+    }
     final scale = lerpDouble(
       _platterInControl * anchor.shortestSide / card.width,
       1,
@@ -794,11 +818,10 @@ class _RenderPopupMorph extends RenderProxyBox {
     final height = lerpDouble(card.width, card.height, progress)!;
     final toCard = card.center.dy - anchor.center.dy;
     final distance = toCard.abs();
-    final dip = _sourceImage == null
-        ? 0.0
-        : toCard.sign *
-              (math.min(1.0, distance / 30) * 23 + 0.124 * distance) *
-              riseAndFall(time, 0.098, 3.3);
+    final dip =
+        toCard.sign *
+        (math.min(1.0, distance / 30) * 23 + 0.124 * distance) *
+        riseAndFall(time, 0.098, 3.3);
     final beyond = _beyondRound(anchor) * (1 - progress).clamp(0.0, 1.0);
     final platter = Rect.fromCenter(
       center:
@@ -811,25 +834,22 @@ class _RenderPopupMorph extends RenderProxyBox {
         card.width *
             _cornersReachPerWidth *
             _corners.x(math.max(0.0, time - _cornersDelay));
-    Rect? droplet;
-    if (_sourceImage != null) {
-      final extent = anchor.size * lerpDouble(1, _dropletShare, progress)!;
-      final inner = card.deflate(
-        anchor.longestSide * _dropletShare / 2 + _dropletBlend + _rimDepth,
-      );
-      final sunk = Offset.lerp(anchor.center, card.center, _dropletShare)!;
-      final target = inner.isEmpty
-          ? card.center
-          : Offset(
-              sunk.dx.clamp(inner.left, inner.right),
-              sunk.dy.clamp(inner.top, inner.bottom),
-            );
-      droplet = Rect.fromCenter(
-        center: Offset.lerp(anchor.center, target, progress)!,
-        width: extent.width,
-        height: extent.height,
-      );
-    }
+    final extent = anchor.size * lerpDouble(1, _dropletShare, progress)!;
+    final inner = card.deflate(
+      anchor.longestSide * _dropletShare / 2 + _dropletBlend + _rimDepth,
+    );
+    final sunk = Offset.lerp(anchor.center, card.center, _dropletShare)!;
+    final target = inner.isEmpty
+        ? card.center
+        : Offset(
+            sunk.dx.clamp(inner.left, inner.right),
+            sunk.dy.clamp(inner.top, inner.bottom),
+          );
+    final droplet = Rect.fromCenter(
+      center: Offset.lerp(anchor.center, target, progress)!,
+      width: extent.width,
+      height: extent.height,
+    );
     return (
       platter: platter,
       radius: math.max(0.0, math.min(height / 2, corners) * scale),

@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:prism_ui/campus.dart';
 import 'package:prism_ui/liquid_glass.dart' as prism;
 import 'package:prism_ui/navigation_bar.dart' as prism;
+import 'package:prism_ui/popup.dart' as prism;
 
 void main() {
   testWidgets('glass levels update buttons, dock and menu together', (
@@ -48,7 +49,12 @@ void main() {
         tester
             .widgetList<prism.LiquidGlass>(find.byType(prism.LiquidGlass))
             .map((w) => w.style)
-            .toList(),
+            .toList()
+          ..add(
+            tester
+                .widget<prism.PopupMenuCard>(find.byType(prism.PopupMenuCard))
+                .glass!,
+          ),
       );
     }
     final [clear, balanced, frosted] = styles;
