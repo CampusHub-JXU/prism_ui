@@ -1,4 +1,7 @@
+import 'dart:typed_data';
+
 import 'package:material_ui/material_ui.dart';
+import 'package:prism_ui/checkbox.dart' as prism;
 import 'package:prism_ui/slider.dart' as prism;
 import 'package:prism_ui/switch.dart' as prism;
 
@@ -6,6 +9,7 @@ import '../prism/glass.dart';
 import '../prism/theme.dart';
 import '../tokens/campus_motion.dart';
 import '../tokens/campus_tokens.dart';
+import 'progress.dart';
 
 enum CampusButtonVariant { primary, secondary, ghost, glass }
 
@@ -100,12 +104,34 @@ class CampusTextField extends StatefulWidget {
     this.controller,
     this.focusNode,
     this.hint,
+    this.prefixIcon,
+    this.suffixIcon,
+    this.helperText,
+    this.helperMaxLines,
+    this.obscureText = false,
+    this.keyboardType,
+    this.textInputAction,
+    this.enabled = true,
+    this.autocorrect = true,
+    this.enableSuggestions = true,
+    this.autofillHints,
     this.onChanged,
     this.onSubmitted,
   });
   final TextEditingController? controller;
   final FocusNode? focusNode;
   final String? hint;
+  final Widget? prefixIcon;
+  final Widget? suffixIcon;
+  final String? helperText;
+  final int? helperMaxLines;
+  final bool obscureText;
+  final TextInputType? keyboardType;
+  final TextInputAction? textInputAction;
+  final bool enabled;
+  final bool autocorrect;
+  final bool enableSuggestions;
+  final Iterable<String>? autofillHints;
   final ValueChanged<String>? onChanged, onSubmitted;
   @override
   State<CampusTextField> createState() => _FieldState();
@@ -116,7 +142,8 @@ class _FieldState extends State<CampusTextField> {
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
-    return Focus(
+    final iconColor = focused ? colors.primary : colors.onSurfaceVariant;
+    final fieldBox = Focus(
       onFocusChange: (v) => setState(() => focused = v),
       child: AnimatedContainer(
         constraints: const BoxConstraints(minHeight: 48),
@@ -142,29 +169,312 @@ class _FieldState extends State<CampusTextField> {
         ),
         child: Material(
           type: MaterialType.transparency,
-          child: TextField(
-            controller: widget.controller,
-            focusNode: widget.focusNode,
-            textAlignVertical: TextAlignVertical.center,
-            onChanged: widget.onChanged,
-            onSubmitted: widget.onSubmitted,
-            onTapOutside: (_) => FocusScope.of(context).unfocus(),
-            style: CampusTokens.body,
-            decoration: InputDecoration(
-              hintText: widget.hint,
-              filled: false,
-              isDense: true,
-              contentPadding: const EdgeInsets.symmetric(
-                horizontal: 14,
-                vertical: 12,
+          child: Row(
+            children: [
+              if (widget.prefixIcon != null)
+                Padding(
+                  padding: const EdgeInsets.only(left: 14, right: 2),
+                  child: IconTheme.merge(
+                    data: IconThemeData(color: iconColor, size: 20),
+                    child: widget.prefixIcon!,
+                  ),
+                ),
+              Expanded(
+                child: TextField(
+                  controller: widget.controller,
+                  focusNode: widget.focusNode,
+                  enabled: widget.enabled,
+                  obscureText: widget.obscureText,
+                  keyboardType: widget.keyboardType,
+                  textInputAction: widget.textInputAction,
+                  autocorrect: widget.autocorrect,
+                  enableSuggestions: widget.enableSuggestions,
+                  autofillHints: widget.autofillHints,
+                  textAlignVertical: TextAlignVertical.center,
+                  onChanged: widget.onChanged,
+                  onSubmitted: widget.onSubmitted,
+                  onTapOutside: (_) => FocusScope.of(context).unfocus(),
+                  style: CampusTokens.body.copyWith(color: colors.onSurface),
+                  decoration: InputDecoration(
+                    hintText: widget.hint,
+                    hintStyle: CampusTokens.body.copyWith(
+                      color: colors.onSurfaceVariant.withValues(alpha: 0.72),
+                    ),
+                    filled: false,
+                    isDense: true,
+                    contentPadding: EdgeInsets.fromLTRB(
+                      widget.prefixIcon != null ? 8 : 14,
+                      12,
+                      widget.suffixIcon != null ? 4 : 14,
+                      12,
+                    ),
+                    border: InputBorder.none,
+                    enabledBorder: InputBorder.none,
+                    focusedBorder: InputBorder.none,
+                  ),
+                ),
               ),
-              border: InputBorder.none,
-              enabledBorder: InputBorder.none,
-              focusedBorder: InputBorder.none,
-            ),
+              if (widget.suffixIcon != null)
+                IconTheme.merge(
+                  data: IconThemeData(color: colors.onSurfaceVariant, size: 20),
+                  child: widget.suffixIcon!,
+                ),
+            ],
           ),
         ),
       ),
+    );
+    if (widget.helperText == null || widget.helperText!.isEmpty) {
+      return fieldBox;
+    }
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        fieldBox,
+        Padding(
+          padding: const EdgeInsets.only(left: 4, top: 4),
+          child: Text(
+            widget.helperText!,
+            maxLines: widget.helperMaxLines,
+            overflow: widget.helperMaxLines != null
+                ? TextOverflow.ellipsis
+                : null,
+            style: CampusTokens.caption.copyWith(
+              color: colors.onSurfaceVariant,
+              fontWeight: FontWeight.w400,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class CampusPasswordField extends StatefulWidget {
+  const CampusPasswordField({
+    super.key,
+    this.controller,
+    this.focusNode,
+    this.hint,
+    this.helperText,
+    this.helperMaxLines = 2,
+    this.textInputAction,
+    this.enabled = true,
+    this.autofillHints,
+    this.onChanged,
+    this.onSubmitted,
+    this.showPasswordTooltip = '显示密码',
+    this.hidePasswordTooltip = '隐藏密码',
+  });
+
+  final TextEditingController? controller;
+  final FocusNode? focusNode;
+  final String? hint;
+  final String? helperText;
+  final int? helperMaxLines;
+  final TextInputAction? textInputAction;
+  final bool enabled;
+  final Iterable<String>? autofillHints;
+  final ValueChanged<String>? onChanged, onSubmitted;
+  final String showPasswordTooltip;
+  final String hidePasswordTooltip;
+
+  @override
+  State<CampusPasswordField> createState() => _CampusPasswordFieldState();
+}
+
+class _CampusPasswordFieldState extends State<CampusPasswordField> {
+  bool _obscure = true;
+
+  @override
+  Widget build(BuildContext context) {
+    return CampusTextField(
+      controller: widget.controller,
+      focusNode: widget.focusNode,
+      hint: widget.hint,
+      helperText: widget.helperText,
+      helperMaxLines: widget.helperMaxLines,
+      obscureText: _obscure,
+      enabled: widget.enabled,
+      autocorrect: false,
+      enableSuggestions: false,
+      textInputAction: widget.textInputAction,
+      autofillHints: widget.autofillHints,
+      onChanged: widget.onChanged,
+      onSubmitted: widget.onSubmitted,
+      prefixIcon: const Icon(Icons.lock_outline),
+      suffixIcon: IconButton(
+        tooltip: _obscure
+            ? widget.showPasswordTooltip
+            : widget.hidePasswordTooltip,
+        onPressed: widget.enabled
+            ? () => setState(() => _obscure = !_obscure)
+            : null,
+        icon: Icon(
+          _obscure ? Icons.visibility_outlined : Icons.visibility_off_outlined,
+        ),
+      ),
+    );
+  }
+}
+
+class CampusCheckbox extends StatelessWidget {
+  const CampusCheckbox({
+    super.key,
+    required this.value,
+    required this.onChanged,
+  });
+
+  final bool value;
+  final ValueChanged<bool>? onChanged;
+
+  @override
+  Widget build(BuildContext context) => CampusPrismTheme(
+    child: prism.Checkbox(
+      value: value,
+      onChanged: onChanged == null ? null : (next) => onChanged!(next ?? false),
+    ),
+  );
+}
+
+class CampusCheckboxTile extends StatelessWidget {
+  const CampusCheckboxTile({
+    super.key,
+    required this.label,
+    required this.value,
+    required this.onChanged,
+  });
+
+  final String label;
+  final bool value;
+  final ValueChanged<bool>? onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return MergeSemantics(
+      child: InkWell(
+        onTap: onChanged == null ? null : () => onChanged!(!value),
+        borderRadius: BorderRadius.circular(CampusRadius.md),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 2),
+          child: Row(
+            children: [
+              SizedBox(
+                width: 40,
+                height: 40,
+                child: CampusCheckbox(value: value, onChanged: onChanged),
+              ),
+              const SizedBox(width: 6),
+              Expanded(
+                child: Text(
+                  label,
+                  style: CampusTokens.body.copyWith(
+                    color: colors.onSurface,
+                    fontSize: 14,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class CampusCaptchaField extends StatelessWidget {
+  const CampusCaptchaField({
+    super.key,
+    this.controller,
+    this.focusNode,
+    required this.hint,
+    required this.imageBytes,
+    this.loading = false,
+    this.refreshDisabled = false,
+    this.hasError = false,
+    this.refreshLabel = '刷新验证码',
+    required this.onRefresh,
+    this.onSubmitted,
+  });
+
+  final TextEditingController? controller;
+  final FocusNode? focusNode;
+  final String hint;
+  final Uint8List? imageBytes;
+  final bool loading;
+  final bool refreshDisabled;
+  final bool hasError;
+  final String refreshLabel;
+  final VoidCallback onRefresh;
+  final ValueChanged<String>? onSubmitted;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    final VoidCallback? refresh = (loading || refreshDisabled)
+        ? null
+        : onRefresh;
+    final bytes = imageBytes;
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.center,
+      children: [
+        Expanded(
+          child: CampusTextField(
+            controller: controller,
+            focusNode: focusNode,
+            hint: hint,
+            prefixIcon: const Icon(Icons.shield_outlined),
+            autocorrect: false,
+            enableSuggestions: false,
+            textInputAction: TextInputAction.done,
+            onSubmitted: onSubmitted,
+          ),
+        ),
+        const SizedBox(width: 12),
+        Semantics(
+          button: true,
+          label: refreshLabel,
+          excludeSemantics: true,
+          enabled: refresh != null,
+          onTap: refresh,
+          child: SizedBox(
+            width: 136,
+            height: 64,
+            child: Material(
+              color: Colors.white,
+              shape: RoundedSuperellipseBorder(
+                borderRadius: BorderRadius.circular(CampusRadius.md),
+                side: BorderSide(
+                  color: colors.outlineVariant.withValues(alpha: 0.5),
+                  width: 0.8,
+                ),
+              ),
+              clipBehavior: Clip.antiAlias,
+              child: InkWell(
+                onTap: refresh,
+                excludeFromSemantics: true,
+                child: bytes != null
+                    ? Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 4,
+                          vertical: 6,
+                        ),
+                        child: Image.memory(
+                          bytes,
+                          fit: BoxFit.contain,
+                          filterQuality: FilterQuality.high,
+                        ),
+                      )
+                    : (hasError && !loading)
+                    ? Icon(Icons.refresh, color: colors.error, size: 24)
+                    : const Center(child: CampusSpinner()),
+              ),
+            ),
+          ),
+        ),
+      ],
     );
   }
 }
