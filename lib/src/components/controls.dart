@@ -113,6 +113,9 @@ class CampusTextField extends StatefulWidget {
     this.obscureText = false,
     this.keyboardType,
     this.textInputAction,
+    this.maxLength,
+    this.autofocus = false,
+    this.textCapitalization = TextCapitalization.none,
     this.enabled = true,
     this.autocorrect = true,
     this.enableSuggestions = true,
@@ -130,6 +133,9 @@ class CampusTextField extends StatefulWidget {
   final bool obscureText;
   final TextInputType? keyboardType;
   final TextInputAction? textInputAction;
+  final int? maxLength;
+  final bool autofocus;
+  final TextCapitalization textCapitalization;
   final bool enabled;
   final bool autocorrect;
   final bool enableSuggestions;
@@ -188,9 +194,12 @@ class _FieldState extends State<CampusTextField> {
                   controller: widget.controller,
                   focusNode: widget.focusNode,
                   enabled: widget.enabled,
+                  autofocus: widget.autofocus,
                   obscureText: widget.obscureText,
                   keyboardType: widget.keyboardType,
                   textInputAction: widget.textInputAction,
+                  textCapitalization: widget.textCapitalization,
+                  maxLength: widget.maxLength,
                   autocorrect: widget.autocorrect,
                   enableSuggestions: widget.enableSuggestions,
                   autofillHints: widget.autofillHints,
@@ -201,6 +210,7 @@ class _FieldState extends State<CampusTextField> {
                   style: CampusTokens.body.copyWith(color: colors.onSurface),
                   decoration: InputDecoration(
                     hintText: widget.hint,
+                    counterText: widget.maxLength != null ? '' : null,
                     hintStyle: CampusTokens.body.copyWith(
                       color: colors.onSurfaceVariant.withValues(alpha: 0.72),
                     ),
