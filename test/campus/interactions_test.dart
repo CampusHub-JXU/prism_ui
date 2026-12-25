@@ -527,7 +527,7 @@ void main() {
             )
             .first,
       );
-      expect((box.decoration! as BoxDecoration).boxShadow, isNotEmpty);
+      expect((box.decoration! as ShapeDecoration).shadows, isNotEmpty);
       expect(find.byType(prism.LiquidGlass), findsNothing);
     },
   );

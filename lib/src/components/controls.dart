@@ -74,13 +74,15 @@ class CampusButton extends StatelessWidget {
     final surface = variant == CampusButtonVariant.glass
         ? GlassSurface(radius: CampusRadius.md, child: content)
         : DecoratedBox(
-            decoration: BoxDecoration(
+            decoration: ShapeDecoration(
               color: primary
                   ? accent
                   : variant == CampusButtonVariant.secondary
                   ? accent.withValues(alpha: .11)
                   : Colors.transparent,
-              borderRadius: BorderRadius.circular(CampusRadius.md),
+              shape: RoundedSuperellipseBorder(
+                borderRadius: BorderRadius.circular(CampusRadius.md),
+              ),
             ),
             child: content,
           );
@@ -148,17 +150,19 @@ class _FieldState extends State<CampusTextField> {
       child: AnimatedContainer(
         constraints: const BoxConstraints(minHeight: 48),
         duration: CampusMotion.lightDuration,
-        decoration: BoxDecoration(
+        decoration: ShapeDecoration(
           color: colors.brightness == Brightness.light
               ? const Color(0xfff2f2f7)
               : const Color(0xff292a30),
-          borderRadius: BorderRadius.circular(CampusRadius.md),
-          border: Border.all(
-            color: focused
-                ? colors.primary.withValues(alpha: .58)
-                : Colors.transparent,
+          shape: RoundedSuperellipseBorder(
+            borderRadius: BorderRadius.circular(CampusRadius.md),
+            side: BorderSide(
+              color: focused
+                  ? colors.primary.withValues(alpha: .58)
+                  : Colors.transparent,
+            ),
           ),
-          boxShadow: focused
+          shadows: focused
               ? [
                   BoxShadow(
                     color: colors.primary.withValues(alpha: .12),
@@ -356,7 +360,9 @@ class CampusCheckboxTile extends StatelessWidget {
     return MergeSemantics(
       child: InkWell(
         onTap: onChanged == null ? null : () => onChanged!(!value),
-        borderRadius: BorderRadius.circular(CampusRadius.md),
+        customBorder: RoundedSuperellipseBorder(
+          borderRadius: BorderRadius.circular(CampusRadius.md),
+        ),
         child: Padding(
           padding: const EdgeInsets.symmetric(vertical: 2),
           child: Row(
