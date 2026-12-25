@@ -58,7 +58,7 @@ void main() {
       );
     }
     final [clear, balanced, frosted] = styles;
-    expect(balanced.length, 4);
+    expect(balanced.length, 3);
     for (var i = 0; i < balanced.length; i++) {
       final preset = balanced[i];
       expect(clear[i].tint.a, lessThan(preset.tint.a));

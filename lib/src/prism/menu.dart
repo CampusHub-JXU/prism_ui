@@ -41,22 +41,22 @@ class CampusGlassPopoverMenu<T> extends StatelessWidget {
           fit: StackFit.passthrough,
           children: [
             // Keep the fallback blur off the route's moving glass.
-            Positioned.fill(
-              child: ValueListenableBuilder<bool>(
-                valueListenable: prism.AnchoredPopupRoute.platterOf(context),
-                builder: (context, bare, blur) =>
-                    bare && !CampusMotion.reduced(context)
-                    ? const SizedBox.shrink()
-                    : blur!,
-                child: ClipRSuperellipse(
-                  borderRadius: BorderRadius.circular(_menuRadius),
-                  child: BackdropFilter(
-                    filter: ImageFilter.blur(sigmaX: 12, sigmaY: 12),
-                    child: const SizedBox.expand(),
+            if (CampusPrismTheme.glassEnabled(context) &&
+                !ImageFilter.isShaderFilterSupported)
+              Positioned.fill(
+                child: ValueListenableBuilder<bool>(
+                  valueListenable: prism.AnchoredPopupRoute.platterOf(context),
+                  builder: (context, bare, blur) =>
+                      bare ? const SizedBox.shrink() : blur!,
+                  child: ClipRSuperellipse(
+                    borderRadius: BorderRadius.circular(_menuRadius),
+                    child: BackdropFilter(
+                      filter: ImageFilter.blur(sigmaX: 12, sigmaY: 12),
+                      child: const SizedBox.expand(),
+                    ),
                   ),
                 ),
               ),
-            ),
             GlassSurface(
               menu: true,
               radius: _menuRadius,
@@ -167,7 +167,7 @@ class _CampusPopupRoute<T> extends prism.AnchoredPopupRoute<T> {
     required this.themes,
     required this.reduced,
     required super.expressive,
-  }) : super(placement: prism.PopupPlacement.belowPoint);
+  }) : super(placement: prism.PopupPlacement.belowPoint, morphFromAnchor: true);
 
   final CapturedThemes themes;
   final bool reduced;
@@ -219,11 +219,16 @@ Future<T?> showCampusGlassMenu<T>(
 }) {
   final nav = Navigator.of(anchor);
   final overlay = nav.overlay!.context.findRenderObject()! as RenderBox;
+  final glass = CampusPrismTheme.glassEnabled(anchor);
+  final ultra =
+      glass &&
+      prism.LiquidGlassScope.qualityOf(anchor) ==
+          prism.LiquidGlassQuality.ultra;
   CampusMotion.hapticLight(anchor);
   return nav.push(
     _CampusPopupRoute<T>(
-      expressive: expressive,
-      reduced: CampusMotion.reduced(anchor),
+      expressive: expressive && ultra,
+      reduced: !glass,
       themes: InheritedTheme.capture(from: anchor, to: nav.context),
       barrierLabel: MaterialLocalizations.of(anchor).modalBarrierDismissLabel,
       anchorOf: () {

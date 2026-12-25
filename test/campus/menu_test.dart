@@ -1,12 +1,67 @@
 import 'dart:ui' as ui;
 
 import 'package:prism_ui/campus.dart';
-import 'package:prism_ui/popup.dart' show PopupMenuCard;
+import 'package:prism_ui/popup.dart' show AnchoredPopupRoute, PopupMenuCard;
+import 'package:prism_ui/liquid_glass.dart' as prism;
 import 'package:flutter/rendering.dart' show RenderRepaintBoundary;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 void main() {
+  for (final (enabled, quality, reduced, open, close) in [
+    (false, prism.LiquidGlassQuality.standard, false, 0, 0),
+    (true, prism.LiquidGlassQuality.standard, false, 170, 110),
+    (true, prism.LiquidGlassQuality.ultra, false, 450, 500),
+    (true, prism.LiquidGlassQuality.ultra, true, 0, 0),
+  ]) {
+    testWidgets('menu $quality enabled=$enabled reduced=$reduced', (t) async {
+      await t.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: CampusMotionScope(
+              reduceMotion: reduced,
+              child: prism.LiquidGlassScope(
+                enabled: enabled,
+                quality: quality,
+                child: const Align(
+                  alignment: Alignment.topRight,
+                  child: SizedBox.square(dimension: 48, child: Text('anchor')),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      final result = showCampusGlassMenu(
+        t.element(find.text('anchor')),
+        items: const {1: 'pick'},
+      );
+      await t.pump();
+      final menu = find.byType(CampusGlassPopoverMenu<int>);
+      final route = ModalRoute.of(t.element(menu))! as AnchoredPopupRoute<int>;
+      expect(route.transitionDuration.inMilliseconds, open);
+      expect(route.reverseTransitionDuration.inMilliseconds, close);
+      expect(route.expressive, open == 450);
+      if (route.expressive) {
+        expect(route.morphFromAnchor, isTrue);
+        await t.pump(const Duration(milliseconds: 70));
+        expect(
+          t.widget<PopupMenuCard>(find.byType(PopupMenuCard)).bare,
+          isTrue,
+        );
+        expect(find.byType(BackdropFilter), findsNothing);
+      }
+      await t.pumpAndSettle();
+      expect(
+        find.byType(PopupMenuCard),
+        open == 0 ? findsNothing : findsOneWidget,
+      );
+      if (open == 0) expect(find.byType(BackdropFilter), findsNothing);
+      await t.tap(find.text('pick'));
+      await t.pumpAndSettle();
+      expect(await result, 1);
+    });
+  }
   for (final (reduced, dark) in [
     (false, false),
     (false, true),
@@ -95,7 +150,7 @@ void main() {
         }
         expect(
           find.descendant(of: panel, matching: find.byType(BackdropFilter)),
-          findsOneWidget,
+          reduced ? findsNothing : findsOneWidget,
         );
         final pixels = await t.runAsync(() async {
           final boundary =
@@ -113,7 +168,10 @@ void main() {
         // Same four-pixel stripes inside and outside the menu, away from text.
         expect((red(401, 301) - red(401, 305)).abs(), greaterThan(240));
         expect((red(250, 301) - red(250, 305)).abs(), lessThan(8));
-        expect(red(250, 410) - red(250, 225), greaterThan(10));
+        expect(
+          red(250, 410) - red(250, 120),
+          reduced ? equals(0) : greaterThan(10),
+        );
         await t.ensureVisible(find.text('W23'));
         await t.pumpAndSettle();
         await t.tap(find.text('W23'));

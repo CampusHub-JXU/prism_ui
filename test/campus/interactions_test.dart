@@ -299,12 +299,6 @@ void main() {
         final selector = find.byType(
           dock ? CampusGlassDock : CampusGlassSegmentedControl<int>,
         );
-        final transforms = find.descendant(
-          of: selector,
-          matching: find.byType(Transform),
-        );
-        double scale(int axis) =>
-            t.widget<Transform>(transforms.first).transform.entry(axis, axis);
         double lensX() => t
             .getCenter(
               find
@@ -319,6 +313,27 @@ void main() {
         await t.pumpAndSettle();
         expect(index, 1);
         final center = t.getCenter(selector);
+        if (dock) {
+          final start = lensX();
+          final pointer = await t.startGesture(center);
+          await t.pumpAndSettle();
+          expect(
+            find.byType(prism.LiquidGlass),
+            reduced ? findsNothing : findsNWidgets(3),
+          );
+          await pointer.moveBy(const Offset(180, 0));
+          await t.pumpAndSettle();
+          expect(lensX(), greaterThan(start));
+          expect(changes, [1]);
+          await pointer.cancel();
+          await t.pumpAndSettle();
+          expect(lensX(), closeTo(start, .01));
+          expect(changes, [1]);
+          await t.drag(selector, const Offset(-180, 0));
+          await t.pumpAndSettle();
+          expect(changes, [1, 0]);
+          return;
+        }
         final pointer = await t.startGesture(center);
         await t.pump();
         await t.pump(const Duration(milliseconds: 250));
@@ -347,17 +362,10 @@ void main() {
           final drag = await t.startGesture(center);
           await drag.moveBy(Offset(direction * 250, 0));
           await t.pump();
-          expect(scale(0), dock && !reduced ? greaterThan(1) : equals(1));
-          expect(scale(1), dock && !reduced ? lessThan(1) : equals(1));
           await drag.up();
-          await t.pump();
-          if (dock && !reduced) {
-            await t.pump(const Duration(milliseconds: 50));
-            expect(scale(0), greaterThan(1));
-          }
           await t.pumpAndSettle();
-          expect(scale(0), 1);
-          expect(scale(1), 1);
+          expect(lensScale(0), 1);
+          expect(lensScale(1), 1);
         }
         expect(index, 0);
         final cancel = await t.startGesture(center);

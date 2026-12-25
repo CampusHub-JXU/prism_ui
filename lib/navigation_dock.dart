@@ -302,9 +302,20 @@ class _DockSurface extends StatelessWidget {
 }
 
 class NavigationDockDestination {
-  const NavigationDockDestination({required this.glyph, required this.label});
+  const NavigationDockDestination({
+    required Glyph this.glyph,
+    required this.label,
+  }) : icon = null,
+       selectedColor = null;
+  const NavigationDockDestination.custom({
+    required Widget Function(bool) this.icon,
+    required this.label,
+    this.selectedColor,
+  }) : glyph = null;
 
-  final Glyph glyph;
+  final Glyph? glyph;
+  final Widget Function(bool selected)? icon;
+  final Color? selectedColor;
   final String label;
 }
 
@@ -314,11 +325,15 @@ class NavigationDock extends StatelessWidget {
     required this.destinations,
     required this.selectedIndex,
     required this.onSelected,
+    this.onReselected,
+    this.style,
   });
 
   final List<NavigationDockDestination> destinations;
   final int selectedIndex;
   final ValueChanged<int> onSelected;
+  final ValueChanged<int>? onReselected;
+  final LiquidGlassStyle? style;
 
   static double heightOf(BuildContext context) {
     return _barHeight +
@@ -363,6 +378,8 @@ class NavigationDock extends StatelessWidget {
                       destinations: destinations,
                       selectedIndex: selectedIndex,
                       onSelected: onSelected,
+                      onReselected: onReselected,
+                      style: style,
                     ),
                   ),
                 ),
@@ -877,11 +894,15 @@ class FloatingNavigationBar extends StatefulWidget {
     required this.destinations,
     required this.selectedIndex,
     required this.onSelected,
+    this.onReselected,
+    this.style,
   });
 
   final List<NavigationDockDestination> destinations;
   final int selectedIndex;
   final ValueChanged<int> onSelected;
+  final ValueChanged<int>? onReselected;
+  final LiquidGlassStyle? style;
 
   @override
   State<FloatingNavigationBar> createState() => _FloatingNavigationBarState();
@@ -916,6 +937,37 @@ class _FloatingNavigationBarState extends State<FloatingNavigationBar>
   Offset? _cursor;
   final ValueNotifier<double?> _hoverAt = ValueNotifier(null);
 
+  bool _glass = false;
+  bool _ultra = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _glass =
+        LiquidGlassScope.of(context) &&
+        !MediaQuery.disableAnimationsOf(context);
+    _ultra =
+        _glass &&
+        LiquidGlassScope.qualityOf(context) == LiquidGlassQuality.ultra;
+    if (!_ultra) {
+      _jelly.jumpTo(0);
+      _stretch.jumpTo(0);
+    }
+    if (!_glass) {
+      _lift.jumpTo(0);
+      _lens.jumpTo(_selectedIndex.toDouble());
+      _swell.jumpTo(0);
+    }
+  }
+
+  void _travel(double target) {
+    if (!_glass) {
+      _lens.jumpTo(target);
+    } else {
+      _lens.springTo(target, _ultra ? _travelSpring : _liftSpring);
+    }
+  }
+
   int get _lastIndex => math.max(0, widget.destinations.length - 1);
 
   int get _selectedIndex => widget.selectedIndex.clamp(0, _lastIndex);
@@ -947,7 +999,7 @@ class _FloatingNavigationBarState extends State<FloatingNavigationBar>
     _leanContent();
     final rest = _lensRest;
     if (_pressedIndex == null && _lens.target != rest) {
-      _lens.springTo(rest, _travelSpring);
+      _travel(rest);
     }
   }
 
@@ -971,6 +1023,7 @@ class _FloatingNavigationBarState extends State<FloatingNavigationBar>
   }
 
   void _wobble() {
+    if (!_ultra) return;
     final velocity = _lens.velocity;
     final braking = math.max(0.0, -_lens.acceleration * velocity.sign);
     final target =
@@ -1042,6 +1095,7 @@ class _FloatingNavigationBarState extends State<FloatingNavigationBar>
         : width - localPosition.dx;
     final layout = _layout;
     final position = (dx - _barPadding - layout.inset) / layout.pitch - 0.5;
+    if (!_ultra) return position.clamp(0.0, _lastIndex.toDouble());
     if (position < 0) {
       return _rubberBand(position, _overdrag);
     }
@@ -1104,7 +1158,7 @@ class _FloatingNavigationBarState extends State<FloatingNavigationBar>
   void _handleHover(PointerHoverEvent event) {
     // The engine synthesizes a hover before a touch lands, and the touch
     // pointer lingers until removed, so a tap would leave the highlight on.
-    if (event.kind == PointerDeviceKind.touch) {
+    if (!_glass || event.kind == PointerDeviceKind.touch) {
       return;
     }
     _cursor = event.localPosition;
@@ -1129,7 +1183,7 @@ class _FloatingNavigationBarState extends State<FloatingNavigationBar>
       ..addPosition(event.timeStamp, event.localPosition);
     _hoverShow.springTo(0, _fadeSpring);
     _hoverAt.value = null;
-    _swell.springTo(1, _pressSpring);
+    if (_ultra) _swell.springTo(1, _pressSpring);
     _glowAt = event.localPosition;
     _glowSpread.jumpTo(0);
     _glow.springTo(1, _glowInSpring);
@@ -1175,8 +1229,8 @@ class _FloatingNavigationBarState extends State<FloatingNavigationBar>
     _pressX = localPosition.dx;
     _dragging = false;
     _dropping = false;
-    _lift.springTo(1, _liftSpring);
-    _lens.springTo(index.toDouble(), _travelSpring);
+    if (_glass) _lift.springTo(1, _liftSpring);
+    _travel(index.toDouble());
   }
 
   void _slide(Offset localPosition) {
@@ -1192,12 +1246,18 @@ class _FloatingNavigationBarState extends State<FloatingNavigationBar>
     final size = context.size!;
     final overshoot =
         localPosition.dx - localPosition.dx.clamp(0.0, size.width);
-    _stretch.springTo(
-      _rubberBand(overshoot, size.shortestSide * _pullLimit),
-      _trackSpring,
-    );
+    if (_ultra) {
+      _stretch.springTo(
+        _rubberBand(overshoot, size.shortestSide * _pullLimit),
+        _trackSpring,
+      );
+    }
     final position = _positionAt(localPosition);
-    _lens.springTo(position, _followSpring);
+    if (_glass) {
+      _lens.springTo(position, _followSpring);
+    } else {
+      _lens.jumpTo(position);
+    }
     final index = _indexAt(position);
     if (index != _pressedIndex) {
       HapticFeedback.selectionClick();
@@ -1235,13 +1295,16 @@ class _FloatingNavigationBarState extends State<FloatingNavigationBar>
     if (index == null) {
       return;
     }
+    final tapped = !_dragging;
     _pressedIndex = null;
     _dragging = false;
-    _dropping = true;
-    _lens.springTo((commit ? index : _selectedIndex).toDouble(), _travelSpring);
+    _dropping = _glass;
+    _travel((commit ? index : _selectedIndex).toDouble());
     _dropLift();
     if (commit && index != widget.selectedIndex) {
       widget.onSelected(index);
+    } else if (commit && tapped) {
+      widget.onReselected?.call(index);
     }
   }
 
@@ -1266,12 +1329,10 @@ class _FloatingNavigationBarState extends State<FloatingNavigationBar>
       0.0,
       (height, label) => math.max(height, label.height),
     );
-    final glass = LiquidGlassScope.of(context);
-    final ultra =
-        LiquidGlassScope.qualityOf(context) == LiquidGlassQuality.ultra;
+    final glass = _glass;
     final bar = _DockSurface(
       glass: glass,
-      style: LiquidGlassStyle.pill(colorScheme),
+      style: widget.style ?? LiquidGlassStyle.pill(colorScheme),
       glow: _touchGlow,
       child: Surface(
         color: glass
@@ -1380,7 +1441,7 @@ class _FloatingNavigationBarState extends State<FloatingNavigationBar>
                             builder: (_, child) => _LensContent(
                               rect: lensRect(),
                               lift: _lift.value,
-                              warp: ultra,
+                              warp: _ultra,
                               child: child!,
                             ),
                             child: items(_LensPart.inside),
@@ -1665,7 +1726,7 @@ class _FloatingBarItemState extends State<_FloatingBarItem> {
   Widget build(BuildContext context) {
     final colorScheme = context.colorScheme;
     final color = colorScheme.onSurfaceVariant;
-    var tint = colorScheme.primary;
+    var tint = widget.destination.selectedColor ?? colorScheme.primary;
     if (widget.part == _LensPart.inside &&
         LiquidGlassScope.qualityOf(context) == LiquidGlassQuality.standard) {
       // Without a pane of its own the copy takes the light that one adds.
@@ -1692,12 +1753,18 @@ class _FloatingBarItemState extends State<_FloatingBarItem> {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            GlyphIcon(
-              widget.destination.glyph,
-              size: _iconSize,
-              color: color,
-              fill: 1,
-            ),
+            if (widget.destination.icon case final icon?)
+              IconTheme.merge(
+                data: IconThemeData(color: color, size: _iconSize),
+                child: icon(widget.selected),
+              )
+            else
+              GlyphIcon(
+                widget.destination.glyph!,
+                size: _iconSize,
+                color: color,
+                fill: 1,
+              ),
             const SizedBox(height: _labelGap),
             SizedBox(
               height: widget.labelHeight,

@@ -159,6 +159,7 @@ class AnchoredPopupRoute<T> extends PopupRoute<T> {
     this.elevated = false,
     this.sourceColor = Colors.transparent,
     this.sourceImage,
+    this.morphFromAnchor = false,
     this.bareSource = false,
     this.modal = true,
     this.avoid,
@@ -183,6 +184,9 @@ class AnchoredPopupRoute<T> extends PopupRoute<T> {
   /// A snapshot of the source control, drawn inside the platter while the
   /// control itself is hidden; null while it is still being taken.
   final ValueListenable<ui.Image?>? sourceImage;
+
+  /// Use the liquid return path even when the trigger stays live in the page.
+  final bool morphFromAnchor;
 
   /// Whether the source control shows no surface of its own at rest.
   final bool bareSource;
@@ -209,7 +213,7 @@ class AnchoredPopupRoute<T> extends PopupRoute<T> {
   @override
   Duration get reverseTransitionDuration => !expressive
       ? const Duration(milliseconds: 110)
-      : sourceImage == null
+      : !morphFromAnchor && sourceImage == null
       ? _shrinkDuration
       : _dismissDuration;
 
@@ -233,7 +237,7 @@ class AnchoredPopupRoute<T> extends PopupRoute<T> {
 
   final _press = _CarriedPress();
 
-  final _surface = _PopupSurface();
+  late final _surface = _PopupSurface(morphFromAnchor);
 
   @override
   void install() {
@@ -251,7 +255,7 @@ class AnchoredPopupRoute<T> extends PopupRoute<T> {
     // A popup with a control to return into does so on the platter; one
     // without dissolves as it stood when it began to close.
     if (animation.status == AnimationStatus.reverse) {
-      if (sourceImage != null) {
+      if (morphFromAnchor || sourceImage != null) {
         _platter.value = true;
       }
       return;
@@ -363,6 +367,15 @@ class AnchoredPopupRoute<T> extends PopupRoute<T> {
             ),
             child: !expressive
                 ? ScaleTransition(
+                    alignment: Alignment(
+                      anchor.center.dx < MediaQuery.sizeOf(context).width / 2
+                          ? -1
+                          : 1,
+                      anchor.bottom + _screenMargin <
+                              MediaQuery.sizeOf(context).height / 2
+                          ? -1
+                          : 1,
+                    ),
                     scale: Tween<double>(begin: .96, end: 1)
                         .chain(
                           CurveTween(
@@ -434,6 +447,8 @@ class _CarriedPress {
 /// The part of the popup's box that returns into its control, when not all
 /// of it: a menu returns its open sub menu alone, as iOS does.
 class _PopupSurface {
+  _PopupSurface(this.morphFromAnchor);
+  final bool morphFromAnchor;
   Rect? Function(RenderBox popup)? rectIn;
 }
 
@@ -761,7 +776,7 @@ class _RenderPopupMorph extends RenderProxyBox {
     final dismissal = from <= 0
         ? 1.0
         : (1 - _animation.value / from).clamp(0.0, 1.0);
-    if (_sourceImage != null) {
+    if (surface.morphFromAnchor || _sourceImage != null) {
       _paintReturn(context, offset, frame, dismissal * _dismissSeconds);
       return;
     }
@@ -791,7 +806,7 @@ class _RenderPopupMorph extends RenderProxyBox {
   _Opening _openingOf(double time, Rect card) {
     final anchor = _dropAnchor;
     final progress = _open.x(time);
-    if (_sourceImage == null) {
+    if (!surface.morphFromAnchor && _sourceImage == null) {
       // Without a source snapshot, grow the card from its nearest edge.
       final t = progress.clamp(0.0, 1.0);
       final pivot = Offset(
@@ -994,8 +1009,8 @@ class _RenderPopupMorph extends RenderProxyBox {
     _MorphFrame? start,
     double time,
   ) {
-    final image = _sourceImage!.value;
-    if (image == null) {
+    final image = _sourceImage?.value;
+    if (_sourceImage != null && image == null) {
       return;
     }
     final anchor = _dropAnchor;
@@ -1125,16 +1140,20 @@ class _RenderPopupMorph extends RenderProxyBox {
       fill = _sourceColor.withValues(alpha: _sourceColor.a * (1 - remaining));
     }
     context.canvas.drawPath(path, Paint()..color = fill);
-    _paintSource(
-      context.canvas,
-      image,
-      _glyphIn(droplet).shift(offset),
-      lerpDouble(
-        0.2,
-        1,
-        _dropletGlyphCurve.transform((time / _dropletGlyphIn).clamp(0.0, 1.0)),
-      )!,
-    );
+    if (image != null) {
+      _paintSource(
+        context.canvas,
+        image,
+        _glyphIn(droplet).shift(offset),
+        lerpDouble(
+          0.2,
+          1,
+          _dropletGlyphCurve.transform(
+            (time / _dropletGlyphIn).clamp(0.0, 1.0),
+          ),
+        )!,
+      );
+    }
     if (reveal > 0 && !size.isEmpty) {
       _paintContent(
         context,

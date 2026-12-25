@@ -30,6 +30,13 @@ class CampusPrismTheme extends StatelessWidget {
   const CampusPrismTheme({super.key, required this.child});
   final Widget child;
 
+  static bool glassEnabled(BuildContext context) =>
+      !CampusMotion.reduced(context) &&
+      (context
+              .dependOnInheritedWidgetOfExactType<prism.LiquidGlassScope>()
+              ?.enabled ??
+          true);
+
   @override
   Widget build(BuildContext context) {
     final reduced = CampusMotion.reduced(context);
@@ -39,7 +46,7 @@ class CampusPrismTheme extends StatelessWidget {
         tapTargetSize: prism.TapTargetSize.padded,
       ),
       child: prism.LiquidGlassScope(
-        enabled: !reduced,
+        enabled: glassEnabled(context),
         quality: prism.LiquidGlassScope.qualityOf(context),
         child: MediaQuery(
           data: MediaQuery.of(context).copyWith(disableAnimations: reduced),

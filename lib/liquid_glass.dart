@@ -58,7 +58,7 @@ final _noGoo = List<double>.unmodifiable(
 enum LiquidGlassQuality { standard, ultra }
 
 /// Whether the navigation dock and the buttons of a page's bar are glass.
-class LiquidGlassScope extends InheritedWidget {
+class LiquidGlassScope extends InheritedTheme {
   const LiquidGlassScope({
     super.key,
     required this.enabled,
@@ -76,6 +76,10 @@ class LiquidGlassScope extends InheritedWidget {
 
   static LiquidGlassScope? _of(BuildContext context) =>
       context.dependOnInheritedWidgetOfExactType<LiquidGlassScope>();
+
+  @override
+  Widget wrap(BuildContext context, Widget child) =>
+      LiquidGlassScope(enabled: enabled, quality: quality, child: child);
 
   @override
   bool updateShouldNotify(LiquidGlassScope oldWidget) =>

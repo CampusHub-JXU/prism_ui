@@ -74,7 +74,7 @@ void main() {
         await t.tapAt(const Offset(10, 10));
         await t.pump();
         await t.pump(const Duration(milliseconds: 45));
-        if (!reduced) expect(route.animation!.value, closeTo(.775, .001));
+        if (!reduced) expect(route.animation!.value, closeTo(.91, .001));
         await t.pumpAndSettle();
         expect(panel, findsNothing);
         unawaited(

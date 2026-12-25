@@ -16,27 +16,27 @@ class CampusGlassDock extends StatelessWidget {
   Widget build(BuildContext context) {
     assert(destinations.length >= 3 && destinations.length <= 4);
     assert(index >= 0 && index < destinations.length);
-    return _Selector(
-      index: index,
-      count: destinations.length,
-      onChanged: onChanged,
-      dock: true,
-      lowHaze: lowHaze,
-      item: (i, selected) {
-        final d = destinations[i];
-        return Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            d.iconFor(selected),
-            Text(
-              d.label,
-              style: const TextStyle(fontSize: 11),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
+    final colors = Theme.of(context).colorScheme;
+    final scheme = prismColors(colors);
+    return CampusPrismTheme(
+      child: prism.NavigationDock(
+        selectedIndex: index,
+        onSelected: onChanged,
+        onReselected: onChanged,
+        style: CampusGlassScope.of(context).apply(
+          lowHaze
+              ? prism.LiquidGlassStyle.regular(scheme)
+              : prism.LiquidGlassStyle.pill(scheme),
+        ),
+        destinations: [
+          for (final d in destinations)
+            prism.NavigationDockDestination.custom(
+              label: d.label,
+              icon: d.iconFor,
+              selectedColor: _selectionInk(colors),
             ),
-          ],
-        );
-      },
+        ],
+      ),
     );
   }
 }
@@ -71,25 +71,15 @@ class _Selector extends StatefulWidget {
     required this.item,
     required this.index,
     required this.onChanged,
-    this.dock = false,
-    this.lowHaze = false,
   });
   final int count, index;
   final Widget Function(int, bool) item;
   final ValueChanged<int> onChanged;
-  final bool dock;
-  final bool lowHaze;
   @override
   State<_Selector> createState() => _SelectorState();
 }
 
 class _SelectorState extends State<_Selector> with TickerProviderStateMixin {
-  // NavigationDock uses these springs for travel and lift. Keep the custom
-  // destination slots because Prism's dock requires Glyphs, not Widgets.
-  static final _travelSpring = SpringDescription.withDurationAndBounce(
-    duration: const Duration(milliseconds: 360),
-    bounce: .10,
-  );
   static final _liftSpring = SpringDescription.withDurationAndBounce(
     duration: const Duration(milliseconds: 250),
   );
@@ -98,9 +88,8 @@ class _SelectorState extends State<_Selector> with TickerProviderStateMixin {
     value: widget.index.toDouble(),
   );
   late final lift = AnimationController.unbounded(vsync: this);
-  late final edge = AnimationController.unbounded(vsync: this);
   late final stretch = AnimationController.unbounded(vsync: this);
-  late final frames = Listenable.merge([travel, lift, edge, stretch]);
+  late final frames = Listenable.merge([travel, lift, stretch]);
   bool held = false;
   bool reduced = false;
   Duration? previousTime;
@@ -110,7 +99,7 @@ class _SelectorState extends State<_Selector> with TickerProviderStateMixin {
 
   @override
   void dispose() {
-    for (final c in [travel, lift, edge, stretch]) {
+    for (final c in [travel, lift, stretch]) {
       c.dispose();
     }
     super.dispose();
@@ -119,9 +108,9 @@ class _SelectorState extends State<_Selector> with TickerProviderStateMixin {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    reduced = CampusMotion.reduced(context);
+    reduced = !CampusPrismTheme.glassEnabled(context);
     if (reduced) {
-      lift.value = edge.value = stretch.value = 0;
+      lift.value = stretch.value = 0;
       travel.value = drag ?? widget.index.toDouble();
     }
   }
@@ -139,7 +128,7 @@ class _SelectorState extends State<_Selector> with TickerProviderStateMixin {
       CampusMotion.settle(
         travel,
         index.toDouble(),
-        widget.dock ? _travelSpring : CampusMotion.snappySpring,
+        CampusMotion.snappySpring,
         velocity: velocity,
       );
     }
@@ -159,7 +148,6 @@ class _SelectorState extends State<_Selector> with TickerProviderStateMixin {
     final target = velocity == null ? widget.index : drag!.round();
     setState(() => drag = null);
     settle(target, velocity);
-    if (!reduced) CampusMotion.settle(edge, 0, CampusMotion.snappySpring);
     if (target != widget.index) widget.onChanged(target);
   }
 
@@ -195,10 +183,6 @@ class _SelectorState extends State<_Selector> with TickerProviderStateMixin {
             // Decay the last sample even when the finger stops without lifting.
             stretch.value = squash(speed);
             CampusMotion.settle(stretch, 0, CampusMotion.pressSpring);
-            if (widget.dock) {
-              final over = math.max(0.0, (raw - x).abs() - .5);
-              edge.value = .105 * over / (over + .55);
-            }
           }
 
           // A recognizer that already won the arena may report drag end on
@@ -229,38 +213,30 @@ class _SelectorState extends State<_Selector> with TickerProviderStateMixin {
                     squash(travel.velocity),
                   );
                   final raised = 1 + .07 * lift.value;
-                  return Transform.scale(
-                    scaleX: 1 + edge.value,
-                    scaleY: 1 - edge.value * .65,
-                    child: GlassSurface(
-                      wide: widget.dock && !widget.lowHaze,
-                      // 滚过 Dock 的磁贴文字不能与导航标签重叠。
-                      dock: widget.dock,
-                      child: Stack(
-                        clipBehavior: Clip.none,
-                        children: [
-                          PositionedDirectional(
-                            start: travel.value.clamp(-.1, last + .1) * width,
-                            top: 0,
-                            bottom: 0,
-                            width: width,
-                            child: Transform.scale(
-                              key: const ValueKey('campus.lens'),
-                              scaleX: raised + swell,
-                              scaleY: raised - .65 * swell,
-                              child: Padding(
-                                padding: EdgeInsets.all(widget.dock ? 5 : 4),
-                                child: GlassSurface(
-                                  lens: true,
-                                  dock: widget.dock,
-                                  focused: held && !reduced,
-                                ),
+                  return GlassSurface(
+                    child: Stack(
+                      clipBehavior: Clip.none,
+                      children: [
+                        PositionedDirectional(
+                          start: travel.value.clamp(-.1, last + .1) * width,
+                          top: 0,
+                          bottom: 0,
+                          width: width,
+                          child: Transform.scale(
+                            key: const ValueKey('campus.lens'),
+                            scaleX: raised + swell,
+                            scaleY: raised - .65 * swell,
+                            child: Padding(
+                              padding: const EdgeInsets.all(4),
+                              child: GlassSurface(
+                                lens: true,
+                                focused: held && !reduced,
                               ),
                             ),
                           ),
-                          items!,
-                        ],
-                      ),
+                        ),
+                        items!,
+                      ],
                     ),
                   );
                 },
@@ -280,16 +256,14 @@ class _SelectorState extends State<_Selector> with TickerProviderStateMixin {
                               widget.onChanged(i);
                             },
                             child: ConstrainedBox(
-                              constraints: BoxConstraints(
-                                minHeight: widget.dock ? 74 : 48,
-                              ),
+                              constraints: const BoxConstraints(minHeight: 48),
                               child: Center(
                                 child: IconTheme.merge(
                                   data: IconThemeData(
                                     color: selected == i
                                         ? selectedInk
                                         : colors.onSurface,
-                                    size: widget.dock ? 28 : 23,
+                                    size: 23,
                                   ),
                                   child: DefaultTextStyle.merge(
                                     style: TextStyle(

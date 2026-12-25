@@ -63,11 +63,10 @@ class GlassSurface extends StatelessWidget {
     this.wide = false,
     this.menu = false,
     this.focused = false,
-    this.dock = false,
     this.radius = CampusRadius.pill,
   });
   final Widget? child;
-  final bool lens, wide, menu, focused, dock;
+  final bool lens, wide, menu, focused;
   final double radius;
   @override
   Widget build(BuildContext context) {
@@ -86,7 +85,7 @@ class GlassSurface extends StatelessWidget {
         : !wide
         ? prism.LiquidGlassStyle.regular(scheme)
         : prism.LiquidGlassStyle.pill(scheme);
-    final reduced = CampusMotion.reduced(context);
+    final reduced = !CampusPrismTheme.glassEnabled(context);
     if (menu && !reduced) {
       return ValueListenableBuilder<bool>(
         valueListenable: prism.AnchoredPopupRoute.platterOf(context),
@@ -171,18 +170,21 @@ class _PressState extends State<PressEffect>
     super.dispose();
   }
 
+  bool get _reduced => widget.glass
+      ? !CampusPrismTheme.glassEnabled(context)
+      : CampusMotion.reduced(context);
   bool pressed = false;
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (CampusMotion.reduced(context)) {
+    if (_reduced) {
       scale.value = 1;
       pressed = false;
     }
   }
 
   void press(bool down, {bool tapped = false}) {
-    if (down == pressed || CampusMotion.reduced(context)) return;
+    if (down == pressed || _reduced) return;
     setState(() => pressed = down);
     final target = widget.glass ? 1.06 : .97;
     // A tap shorter than one frame still imparts a small impulse.
