@@ -327,6 +327,7 @@ class NavigationDock extends StatelessWidget {
     required this.onSelected,
     this.onReselected,
     this.style,
+    this.lensStyle,
   });
 
   final List<NavigationDockDestination> destinations;
@@ -334,6 +335,7 @@ class NavigationDock extends StatelessWidget {
   final ValueChanged<int> onSelected;
   final ValueChanged<int>? onReselected;
   final LiquidGlassStyle? style;
+  final LiquidGlassStyle? lensStyle;
 
   static double heightOf(BuildContext context) {
     return _barHeight +
@@ -380,6 +382,7 @@ class NavigationDock extends StatelessWidget {
                       onSelected: onSelected,
                       onReselected: onReselected,
                       style: style,
+                      lensStyle: lensStyle,
                     ),
                   ),
                 ),
@@ -896,6 +899,7 @@ class FloatingNavigationBar extends StatefulWidget {
     required this.onSelected,
     this.onReselected,
     this.style,
+    this.lensStyle,
   });
 
   final List<NavigationDockDestination> destinations;
@@ -903,6 +907,7 @@ class FloatingNavigationBar extends StatefulWidget {
   final ValueChanged<int> onSelected;
   final ValueChanged<int>? onReselected;
   final LiquidGlassStyle? style;
+  final LiquidGlassStyle? lensStyle;
 
   @override
   State<FloatingNavigationBar> createState() => _FloatingNavigationBarState();
@@ -1431,8 +1436,11 @@ class _FloatingNavigationBarState extends State<FloatingNavigationBar>
                         if (glass && widget.destinations.isNotEmpty)
                           AnimatedBuilder(
                             animation: _motion,
-                            builder: (_, _) =>
-                                _GlassLens(rect: lensRect(), lift: _lift.value),
+                            builder: (_, _) => _GlassLens(
+                              rect: lensRect(),
+                              lift: _lift.value,
+                              style: widget.lensStyle,
+                            ),
                           ),
                         items(lensed ? _LensPart.outside : _LensPart.both),
                         if (lensed)
@@ -1548,7 +1556,12 @@ class _Lens extends StatelessWidget {
 /// The clear lens a lifted selection becomes on glass. The destinations stand
 /// on it, as iOS draws them over its lens, so it bends only the bar.
 class _GlassLens extends StatelessWidget {
-  const _GlassLens({required this.rect, required this.lift});
+  const _GlassLens({
+    required this.rect,
+    required this.lift,
+    required this.style,
+  });
+  final LiquidGlassStyle? style;
 
   final Rect rect;
   final double lift;
@@ -1567,7 +1580,7 @@ class _GlassLens extends StatelessWidget {
       height: rect.height,
       child: IgnorePointer(
         child: LiquidGlass(
-          style: LiquidGlassStyle.lens(colorScheme).scale(lift),
+          style: (style ?? LiquidGlassStyle.lens(colorScheme)).scale(lift),
           shadows: _lensShadows(colorScheme, lift),
         ),
       ),

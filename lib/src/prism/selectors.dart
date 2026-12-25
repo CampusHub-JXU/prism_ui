@@ -18,12 +18,14 @@ class CampusGlassDock extends StatelessWidget {
     assert(index >= 0 && index < destinations.length);
     final colors = Theme.of(context).colorScheme;
     final scheme = prismColors(colors);
+    final level = CampusGlassScope.of(context);
     return CampusPrismTheme(
       child: prism.NavigationDock(
         selectedIndex: index,
         onSelected: onChanged,
         onReselected: onChanged,
-        style: CampusGlassScope.of(context).apply(
+        lensStyle: level.apply(prism.LiquidGlassStyle.lens(scheme)),
+        style: level.apply(
           lowHaze
               ? prism.LiquidGlassStyle.regular(scheme)
               : prism.LiquidGlassStyle.pill(scheme),

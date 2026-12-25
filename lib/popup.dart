@@ -69,6 +69,9 @@ const _overshootPerLongestSide = 0.1;
 const _openDuration = Duration(milliseconds: 450);
 
 const _dismissDuration = Duration(milliseconds: 500);
+// A live trigger needs no extra spring time to restore a captured glyph.
+const _liveReturn = Duration(milliseconds: 290);
+const _liveFade = Interval(.22, 1, curve: Curves.easeOut);
 
 const _shrinkDuration = Duration(milliseconds: 200);
 
@@ -217,9 +220,11 @@ class AnchoredPopupRoute<T> extends PopupRoute<T> {
   @override
   Duration get reverseTransitionDuration => !expressive
       ? const Duration(milliseconds: 110)
-      : !morphFromAnchor && sourceImage == null
-      ? _shrinkDuration
-      : _dismissDuration;
+      : sourceImage != null
+      ? _dismissDuration
+      : morphFromAnchor
+      ? _liveReturn
+      : _shrinkDuration;
 
   // A controller reverses over the share of its duration it had run, so a
   // popup closed while opening would rush the return its morph times in full.
@@ -780,8 +785,24 @@ class _RenderPopupMorph extends RenderProxyBox {
     final dismissal = from <= 0
         ? 1.0
         : (1 - _animation.value / from).clamp(0.0, 1.0);
-    if (surface.morphFromAnchor || _sourceImage != null) {
+    if (_sourceImage != null) {
       _paintReturn(context, offset, frame, dismissal * _dismissSeconds);
+      return;
+    }
+    if (surface.morphFromAnchor) {
+      // Fade the entire return, including the captured backdrop and shadow,
+      // before the empty drop can settle on top of the still-visible trigger.
+      _paintDropGlass(
+        context,
+        offset,
+        1 - _liveFade.transform(dismissal),
+        (context, offset) => _paintReturn(
+          context,
+          offset,
+          frame,
+          dismissal * _secondsOf(_liveReturn),
+        ),
+      );
       return;
     }
     final shrink = Curves.easeOut.transform(dismissal);
@@ -1043,8 +1064,9 @@ class _RenderPopupMorph extends RenderProxyBox {
     final away = toCard.sign;
     final dip =
         math.min(0.21 * toCard.abs(), 22.0) * riseAndFall(time, 0.072, 2.4);
-    final lift =
-        math.min(0.25 * toCard.abs(), 19.0) * riseAndFall(time, 0.176, 4.9);
+    final lift = _sourceImage == null
+        ? 0.0
+        : math.min(0.25 * toCard.abs(), 19.0) * riseAndFall(time, 0.176, 4.9);
     final scale = lerpDouble(
       1,
       _platterInControl *

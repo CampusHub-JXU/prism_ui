@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:prism_ui/campus.dart';
 import 'package:prism_ui/liquid_glass.dart' as prism;
 import 'package:prism_ui/navigation_bar.dart' as prism;
+import 'package:prism_ui/navigation_dock.dart' as prism;
 import 'package:prism_ui/popup.dart' as prism;
 
 void main() {
@@ -35,6 +36,11 @@ void main() {
                     index: 0,
                     onChanged: (_) {},
                   ),
+                  CampusGlassSegmentedControl<int>(
+                    items: const {1: 'Week', 2: 'Day'},
+                    value: 1,
+                    onChanged: (_) {},
+                  ),
                   CampusGlassPopoverMenu(
                     items: const {1: 'Week'},
                     onSelected: (_) {},
@@ -52,13 +58,18 @@ void main() {
             .toList()
           ..add(
             tester
+                .widget<prism.NavigationDock>(find.byType(prism.NavigationDock))
+                .lensStyle!,
+          )
+          ..add(
+            tester
                 .widget<prism.PopupMenuCard>(find.byType(prism.PopupMenuCard))
                 .glass!,
           ),
       );
     }
     final [clear, balanced, frosted] = styles;
-    expect(balanced.length, 3);
+    expect(balanced.length, 6);
     for (var i = 0; i < balanced.length; i++) {
       final preset = balanced[i];
       expect(clear[i].tint.a, lessThan(preset.tint.a));

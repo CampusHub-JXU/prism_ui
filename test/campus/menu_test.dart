@@ -11,7 +11,7 @@ void main() {
   for (final (enabled, quality, reduced, open, close) in [
     (false, prism.LiquidGlassQuality.standard, false, 0, 0),
     (true, prism.LiquidGlassQuality.standard, false, 170, 110),
-    (true, prism.LiquidGlassQuality.ultra, false, 450, 500),
+    (true, prism.LiquidGlassQuality.ultra, false, 450, 290),
     (true, prism.LiquidGlassQuality.ultra, true, 0, 0),
   ]) {
     testWidgets('menu $quality enabled=$enabled reduced=$reduced', (t) async {
@@ -58,6 +58,15 @@ void main() {
       );
       if (open == 0) expect(find.byType(BackdropFilter), findsNothing);
       await t.tap(find.text('pick'));
+      if (route.expressive) {
+        await t.pump();
+        await t.pump(const Duration(milliseconds: 150));
+        expect(menu, findsOneWidget);
+        await t.pump(const Duration(milliseconds: 150));
+        await t.pump();
+        expect(menu, findsNothing);
+        expect(find.text('anchor'), findsOneWidget);
+      }
       await t.pumpAndSettle();
       expect(await result, 1);
     });

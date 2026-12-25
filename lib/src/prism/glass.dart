@@ -33,14 +33,15 @@ enum CampusGlassLevel {
     final frostedGlass = this == frosted;
     return style.copyWith(
       tint: style.tint.withValues(
-        alpha: frostedGlass ? alpha + (1 - alpha) * .64 : alpha * .72,
+        // Preserve the contrast of low-alpha accent tints against their labels.
+        alpha: frostedGlass
+            ? alpha + math.min(alpha, 1 - alpha) * .78
+            : alpha * .48,
       ),
       // A haze with zero sigma reintroduces sharp text in both quality tiers.
-      haze: frostedGlass && style.hazeBlur > 0
-          ? style.haze + (1 - style.haze) * .8
-          : style.haze,
-      blur: frostedGlass ? math.max(style.blur, 8) : style.blur,
-      hazeBlur: frostedGlass ? style.hazeBlur * 1.5 : style.hazeBlur,
+      haze: frostedGlass ? (style.hazeBlur > 0 ? .96 : 0) : style.haze * .35,
+      blur: frostedGlass ? math.max(style.blur, 14) : style.blur * .68,
+      hazeBlur: style.hazeBlur * (frostedGlass ? 1.65 : .55),
     );
   }
 }
@@ -132,11 +133,7 @@ class GlassSurface extends StatelessWidget {
                   pressed: pressed,
                   borderRadius: corners,
                   shadows: lens ? const [] : prism.dockShadows(scheme),
-                  // The selection lens uses the same accent as its label.
-                  // Frost the backing surface without darkening that accent.
-                  style: lens
-                      ? preset
-                      : CampusGlassScope.of(context).apply(preset),
+                  style: CampusGlassScope.of(context).apply(preset),
                 ),
         ),
         ?child,

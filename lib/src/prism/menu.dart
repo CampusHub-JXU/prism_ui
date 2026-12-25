@@ -8,7 +8,7 @@ prism.LiquidGlassStyle _menuStyle(BuildContext context) {
   final ultra = CampusPrismTheme.ultra(context);
   final style = prism.LiquidGlassStyle.menu(prismColors(colors));
   final (alpha, sigma) = switch (CampusGlassScope.of(context)) {
-    CampusGlassLevel.clear => (dark ? .60 : .46, 14.0),
+    CampusGlassLevel.clear => (dark ? .48 : .34, 14.0),
     CampusGlassLevel.balanced => (.69, 20.0),
     CampusGlassLevel.frosted => (.93, 28.0),
   };
@@ -31,6 +31,10 @@ class CampusGlassPopoverMenu<T> extends StatelessWidget {
     this.icons = const {},
     this.width = 232,
     this.maxHeight = 400,
+    this.compact = false,
+    this.branches = const {},
+    this.backLabel,
+    this.onBack,
   });
 
   final Map<T, String> items;
@@ -40,6 +44,10 @@ class CampusGlassPopoverMenu<T> extends StatelessWidget {
   final Set<T>? destructive;
   final Map<T, IconData> icons;
   final double width, maxHeight;
+  final bool compact;
+  final Set<T> branches;
+  final String? backLabel;
+  final VoidCallback? onBack;
 
   @override
   Widget build(BuildContext context) {
@@ -85,13 +93,49 @@ class CampusGlassPopoverMenu<T> extends StatelessWidget {
               child: Material(
                 type: MaterialType.transparency,
                 child: SingleChildScrollView(
+                  key: ValueKey(backLabel),
                   primary: false,
                   padding: const EdgeInsets.all(8),
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      for (final entry in items.entries) _row(context, entry),
+                      if (onBack != null) ...[
+                        Semantics(
+                          button: true,
+                          label: MaterialLocalizations.of(
+                            context,
+                          ).backButtonTooltip,
+                          child: InkWell(
+                            onTap: onBack,
+                            borderRadius: BorderRadius.circular(
+                              CampusRadius.sm,
+                            ),
+                            child: ConstrainedBox(
+                              constraints: const BoxConstraints(minHeight: 44),
+                              child: Row(
+                                children: [
+                                  const Icon(Icons.chevron_left_rounded),
+                                  Expanded(
+                                    child: Text(
+                                      backLabel!,
+                                      style: CampusTokens.body.copyWith(
+                                        fontWeight: FontWeight.w700,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                        const Divider(height: 1),
+                      ],
+                      for (final entry in items.entries) ...[
+                        if (branches.isNotEmpty && entry.key == branches.first)
+                          const Divider(height: 1),
+                        _row(context, entry),
+                      ],
                     ],
                   ),
                 ),
@@ -130,8 +174,10 @@ class CampusGlassPopoverMenu<T> extends StatelessWidget {
         fill: active ? accent.withValues(alpha: .14) : null,
         onTap: canSelect ? () => onSelected(entry.key) : null,
         child: Container(
-          constraints: const BoxConstraints(minHeight: 48),
-          padding: const EdgeInsets.all(12),
+          constraints: BoxConstraints(minHeight: compact ? 44 : 48),
+          padding: compact
+              ? const EdgeInsets.symmetric(horizontal: 10, vertical: 6)
+              : const EdgeInsets.all(12),
           child: Row(
             children: [
               if (icons.isNotEmpty) ...[
@@ -152,6 +198,12 @@ class CampusGlassPopoverMenu<T> extends StatelessWidget {
                   ),
                 ),
               ),
+              if (branches.contains(entry.key))
+                Icon(
+                  Icons.chevron_right_rounded,
+                  size: 18,
+                  color: colors.onSurfaceVariant,
+                ),
               if (active && !marked) Icon(Icons.check, size: 20, color: ink),
             ],
           ),
@@ -241,12 +293,15 @@ Future<T?> showCampusGlassMenu<T>(
   double width = 232,
   double maxHeight = 400,
   double anchorGap = 0,
+  bool compact = false,
+  Map<T, Map<T, String>> submenus = const {},
 }) {
   final nav = Navigator.of(anchor);
   final overlay = nav.overlay!.context.findRenderObject()! as RenderBox;
   final glass = CampusPrismTheme.glassEnabled(anchor);
   final ultra = CampusPrismTheme.ultra(anchor);
   CampusMotion.hapticLight(anchor);
+  T? parent;
   return nav.push(
     _CampusPopupRoute<T>(
       expressive: expressive && ultra,
@@ -269,17 +324,37 @@ Future<T?> showCampusGlassMenu<T>(
           rect.bottom + anchorGap,
         );
       },
-      builder: (context) => CampusGlassPopoverMenu<T>(
-        key: menuKey,
-        items: items,
-        enabled: enabled,
-        destructive: destructive,
-        selected: selected,
-        icons: icons,
-        width: width,
-        maxHeight: maxHeight,
-        onSelected: (key) {
-          if (ModalRoute.isCurrentOf(context) == true) nav.pop(key);
+      builder: (context) => StatefulBuilder(
+        builder: (context, update) {
+          void back() => update(() => parent = null);
+          return PopScope<T>(
+            canPop: parent == null,
+            onPopInvokedWithResult: (popped, _) {
+              if (!popped && parent != null) back();
+            },
+            child: CampusGlassPopoverMenu<T>(
+              key: menuKey,
+              items: submenus[parent] ?? items,
+              backLabel: items[parent],
+              onBack: parent == null ? null : back,
+              branches: parent == null ? submenus.keys.toSet() : <T>{},
+              compact: compact,
+              enabled: enabled,
+              destructive: destructive,
+              selected: selected,
+              icons: icons,
+              width: width,
+              maxHeight: maxHeight,
+              onSelected: (key) {
+                if (ModalRoute.isCurrentOf(context) != true) return;
+                if (parent == null && submenus.containsKey(key)) {
+                  update(() => parent = key);
+                } else {
+                  nav.pop(key);
+                }
+              },
+            ),
+          );
         },
       ),
     ),
