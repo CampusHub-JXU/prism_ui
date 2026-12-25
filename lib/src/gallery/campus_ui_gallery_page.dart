@@ -481,8 +481,8 @@ class _GalleryState extends State<CampusUiGalleryPage>
                               CampusToast.show(context, '已选择${tabs[tab]}'),
                           child: Text(
                             query.isEmpty
-                                ? '${periods[period]} · ${tabs[tab]}'
-                                : '搜索 · $query',
+                                ? '${periods[period]} ${tabs[tab]}'
+                                : '搜索：$query',
                             overflow: TextOverflow.ellipsis,
                             maxLines: 1,
                             style: CampusTokens.body,
