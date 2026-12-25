@@ -146,7 +146,16 @@ void main() {
             greaterThan(4.5),
           );
         } else {
-          expect(ink, scheme.primary);
+          final selected = Color.alphaBlend(
+            scheme.primary.withValues(alpha: .14),
+            scheme.surfaceContainerHigh,
+          );
+          expect(ink, Color.lerp(scheme.primary, scheme.onSurface, .18));
+          expect(
+            (selected.computeLuminance() + .05) /
+                (ink.computeLuminance() + .05),
+            greaterThan(4.5),
+          );
         }
         expect(
           find.descendant(of: panel, matching: find.byType(BackdropFilter)),

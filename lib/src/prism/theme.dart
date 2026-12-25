@@ -30,6 +30,11 @@ class CampusPrismTheme extends StatelessWidget {
   const CampusPrismTheme({super.key, required this.child});
   final Widget child;
 
+  static bool ultra(BuildContext context) =>
+      glassEnabled(context) &&
+      prism.LiquidGlassScope.qualityOf(context) ==
+          prism.LiquidGlassQuality.ultra;
+
   static bool glassEnabled(BuildContext context) =>
       !CampusMotion.reduced(context) &&
       (context

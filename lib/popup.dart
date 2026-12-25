@@ -156,6 +156,7 @@ class AnchoredPopupRoute<T> extends PopupRoute<T> {
     required this.barrierLabel,
     this.placement = PopupPlacement.overAnchorEnd,
     this.expressive = true,
+    this.menuGlass,
     this.elevated = false,
     this.sourceColor = Colors.transparent,
     this.sourceImage,
@@ -173,6 +174,9 @@ class AnchoredPopupRoute<T> extends PopupRoute<T> {
 
   /// Form selectors use a short, uniform scale instead of the source morph.
   final bool expressive;
+
+  /// Match the moving platter to the settled menu's optical recipe.
+  final LiquidGlassStyle? menuGlass;
 
   /// Whether the popup opens from a sheet's [ElevatedSurfaceTheme], which
   /// lies below the navigator the popup is pushed on.
@@ -402,7 +406,7 @@ class AnchoredPopupRoute<T> extends PopupRoute<T> {
                     glass: glass
                         ? (
                             from: LiquidGlassStyle.regular(colorScheme),
-                            to: LiquidGlassStyle.menu(colorScheme),
+                            to: menuGlass ?? LiquidGlassStyle.menu(colorScheme),
                             rim: LiquidGlassRim.menu(colorScheme),
                             coarse:
                                 LiquidGlassScope.qualityOf(context) ==

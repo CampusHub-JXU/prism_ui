@@ -2,6 +2,24 @@ part of 'glass.dart';
 
 const _menuRadius = CampusRadius.sheet;
 
+prism.LiquidGlassStyle _menuStyle(BuildContext context) {
+  final colors = Theme.of(context).colorScheme;
+  final dark = colors.brightness == Brightness.dark;
+  final ultra = CampusPrismTheme.ultra(context);
+  final style = prism.LiquidGlassStyle.menu(prismColors(colors));
+  final (alpha, sigma) = switch (CampusGlassScope.of(context)) {
+    CampusGlassLevel.clear => (dark ? .60 : .46, 14.0),
+    CampusGlassLevel.balanced => (.69, 20.0),
+    CampusGlassLevel.frosted => (.93, 28.0),
+  };
+  return style.copyWith(
+    tint: (ultra ? style.tint : colors.surfaceContainerHigh).withValues(
+      alpha: ultra ? alpha : alpha + .05,
+    ),
+    blur: ultra ? sigma : sigma + 4,
+  );
+}
+
 class CampusGlassPopoverMenu<T> extends StatelessWidget {
   const CampusGlassPopoverMenu({
     super.key,
@@ -26,14 +44,16 @@ class CampusGlassPopoverMenu<T> extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final media = MediaQuery.of(context);
+    final fallbackBlur =
+        CampusPrismTheme.glassEnabled(context) &&
+            !ImageFilter.isShaderFilterSupported
+        ? _menuStyle(context).blur
+        : null;
     final available =
         media.size.height - media.padding.vertical - media.viewInsets.vertical;
     return ConstrainedBox(
       constraints: BoxConstraints(
-        maxHeight: math.min(
-          math.min(400.0, maxHeight),
-          math.max(0, available * 2 / 3),
-        ),
+        maxHeight: math.min(maxHeight, math.max(0, available * 2 / 3)),
       ),
       child: SizedBox(
         width: width,
@@ -41,8 +61,7 @@ class CampusGlassPopoverMenu<T> extends StatelessWidget {
           fit: StackFit.passthrough,
           children: [
             // Keep the fallback blur off the route's moving glass.
-            if (CampusPrismTheme.glassEnabled(context) &&
-                !ImageFilter.isShaderFilterSupported)
+            if (fallbackBlur != null)
               Positioned.fill(
                 child: ValueListenableBuilder<bool>(
                   valueListenable: prism.AnchoredPopupRoute.platterOf(context),
@@ -51,7 +70,10 @@ class CampusGlassPopoverMenu<T> extends StatelessWidget {
                   child: ClipRSuperellipse(
                     borderRadius: BorderRadius.circular(_menuRadius),
                     child: BackdropFilter(
-                      filter: ImageFilter.blur(sigmaX: 12, sigmaY: 12),
+                      filter: ImageFilter.blur(
+                        sigmaX: fallbackBlur,
+                        sigmaY: fallbackBlur,
+                      ),
                       child: const SizedBox.expand(),
                     ),
                   ),
@@ -94,7 +116,9 @@ class CampusGlassPopoverMenu<T> extends StatelessWidget {
         : danger
         ? colors.error
         : active
-        ? _selectionInk(colors)
+        ? colors.brightness == Brightness.light
+              ? Color.lerp(colors.primary, colors.onSurface, .18)!
+              : _selectionInk(colors)
         : colors.onSurface;
     final row = Semantics(
       enabled: canSelect,
@@ -167,6 +191,7 @@ class _CampusPopupRoute<T> extends prism.AnchoredPopupRoute<T> {
     required this.themes,
     required this.reduced,
     required super.expressive,
+    required super.menuGlass,
   }) : super(placement: prism.PopupPlacement.belowPoint, morphFromAnchor: true);
 
   final CapturedThemes themes;
@@ -220,14 +245,12 @@ Future<T?> showCampusGlassMenu<T>(
   final nav = Navigator.of(anchor);
   final overlay = nav.overlay!.context.findRenderObject()! as RenderBox;
   final glass = CampusPrismTheme.glassEnabled(anchor);
-  final ultra =
-      glass &&
-      prism.LiquidGlassScope.qualityOf(anchor) ==
-          prism.LiquidGlassQuality.ultra;
+  final ultra = CampusPrismTheme.ultra(anchor);
   CampusMotion.hapticLight(anchor);
   return nav.push(
     _CampusPopupRoute<T>(
       expressive: expressive && ultra,
+      menuGlass: glass ? _menuStyle(anchor) : null,
       reduced: !glass,
       themes: InheritedTheme.capture(from: anchor, to: nav.context),
       barrierLabel: MaterialLocalizations.of(anchor).modalBarrierDismissLabel,

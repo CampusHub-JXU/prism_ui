@@ -64,8 +64,15 @@ void main() {
       expect(clear[i].tint.a, lessThan(preset.tint.a));
       expect(frosted[i].tint.a, greaterThan(preset.tint.a));
       expect(frosted[i].haze, greaterThanOrEqualTo(preset.haze));
-      expect(clear[i].copyWith(tint: preset.tint), preset);
-      expect(frosted[i].copyWith(tint: preset.tint, haze: preset.haze), preset);
+      expect(clear[i].blur, lessThanOrEqualTo(preset.blur));
+      expect(frosted[i].blur, greaterThan(preset.blur));
+      for (final style in [clear[i], preset, frosted[i]]) {
+        if (style.haze > 0) expect(style.hazeBlur, greaterThan(0));
+        expect(style.refraction, preset.refraction);
+      }
+    }
+    for (final styles in [clear, balanced, frosted]) {
+      expect(styles.last.blur, greaterThanOrEqualTo(14));
     }
   });
 }

@@ -159,12 +159,14 @@ class LiquidGlassStyle {
   }
 
   factory LiquidGlassStyle.pill(ColorScheme colorScheme) {
+    // Even the refracted component crosses labels under a floating dock.
+    // Keep broad color variation without a second set of sharp glyphs.
     final dark = colorScheme.brightness == Brightness.dark;
     return dark
         ? LiquidGlassStyle(
             tint: _darkGlassTint(colorScheme).withValues(alpha: 0.48),
             contrast: -0.4,
-            blur: 0,
+            blur: 6,
             haze: 0.72,
             hazeBlur: 15.6,
             saturation: 1.925,
@@ -175,7 +177,7 @@ class LiquidGlassStyle {
         : const LiquidGlassStyle(
             tint: Color(0x93F4F4F4),
             contrast: 0.4,
-            blur: 0,
+            blur: 6,
             haze: 0.72,
             hazeBlur: 15.6,
             saturation: 2.1,
