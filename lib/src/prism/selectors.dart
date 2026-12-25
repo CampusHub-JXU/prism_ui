@@ -57,12 +57,40 @@ class CampusGlassSegmentedControl<T> extends StatelessWidget {
   Widget build(BuildContext context) {
     assert(items.length >= 2 && items.containsKey(value));
     final keys = items.keys.toList();
-    return _Selector(
+    final selector = _Selector(
       index: keys.indexOf(value),
       count: keys.length,
       onChanged: (i) => onChanged(keys[i]),
-      item: (i, _) =>
-          Text(items[keys[i]]!, maxLines: 1, overflow: TextOverflow.ellipsis),
+      item: (i, _) => Padding(
+        padding: const EdgeInsets.all(CampusSpace.sm),
+        child: Text(
+          items[keys[i]]!,
+          textAlign: TextAlign.center,
+          softWrap: true,
+        ),
+      ),
+    );
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        if (constraints.hasBoundedWidth) return selector;
+        // Toolbars supply unbounded width. Measure the selected weight so taps never resize the track.
+        final style = DefaultTextStyle.of(
+          context,
+        ).style.copyWith(fontWeight: FontWeight.w700);
+        final scaler = MediaQuery.textScalerOf(context);
+        final direction = Directionality.of(context);
+        var cell = kMinInteractiveDimension;
+        for (final label in items.values) {
+          final width = TextPainter.computeWidth(
+            text: TextSpan(text: label, style: style),
+            textDirection: direction,
+            textScaler: scaler,
+            locale: Localizations.maybeLocaleOf(context),
+          );
+          cell = math.max(cell, width.ceilToDouble() + 2 * CampusSpace.sm);
+        }
+        return SizedBox(width: cell * items.length, child: selector);
+      },
     );
   }
 }
@@ -258,7 +286,9 @@ class _SelectorState extends State<_Selector> with TickerProviderStateMixin {
                               widget.onChanged(i);
                             },
                             child: ConstrainedBox(
-                              constraints: const BoxConstraints(minHeight: 48),
+                              constraints: const BoxConstraints(
+                                minHeight: kMinInteractiveDimension,
+                              ),
                               child: Center(
                                 child: IconTheme.merge(
                                   data: IconThemeData(

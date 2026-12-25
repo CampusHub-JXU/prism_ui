@@ -19,6 +19,46 @@ Widget host(Widget child, {bool reduced = false}) => MaterialApp(
 );
 
 void main() {
+  testWidgets('segments size to their labels in an unbounded toolbar', (
+    t,
+  ) async {
+    await t.pumpWidget(
+      host(
+        Row(
+          children: [
+            CampusGlassSegmentedControl<int>(
+              items: const {0: '周', 1: '日'},
+              value: 0,
+              onChanged: (_) {},
+            ),
+          ],
+        ),
+      ),
+    );
+    expect(t.takeException(), isNull);
+    final shortWidth = t
+        .getSize(find.byType(CampusGlassSegmentedControl<int>))
+        .width;
+    expect(shortWidth.isFinite, isTrue);
+    await t.pumpWidget(
+      host(
+        Row(
+          children: [
+            CampusGlassSegmentedControl<int>(
+              items: const {0: '课程成绩', 1: '学业进度'},
+              value: 0,
+              onChanged: (_) {},
+            ),
+          ],
+        ),
+      ),
+    );
+    expect(
+      t.getSize(find.byType(CampusGlassSegmentedControl<int>)).width,
+      greaterThan(shortWidth),
+    );
+  });
+
   test('unit springs overshoot lightly and snap to rest', () {
     for (final spring in [
       CampusMotion.snappySpring,
