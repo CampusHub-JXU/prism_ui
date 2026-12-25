@@ -29,6 +29,7 @@ class CampusGlassPopoverMenu<T> extends StatelessWidget {
     this.enabled,
     this.destructive,
     this.icons = const {},
+    this.trailing = const {},
     this.width = 232,
     this.maxHeight = 400,
     this.compact = false,
@@ -43,6 +44,7 @@ class CampusGlassPopoverMenu<T> extends StatelessWidget {
   final Map<T, bool>? enabled;
   final Set<T>? destructive;
   final Map<T, IconData> icons;
+  final Map<T, Widget> trailing;
   final double width, maxHeight;
   final bool compact;
   final Set<T> branches;
@@ -198,6 +200,7 @@ class CampusGlassPopoverMenu<T> extends StatelessWidget {
                   ),
                 ),
               ),
+              if (trailing[entry.key] case final Widget accessory) accessory,
               if (branches.contains(entry.key))
                 Icon(
                   Icons.chevron_right_rounded,
@@ -290,6 +293,7 @@ Future<T?> showCampusGlassMenu<T>(
   bool expressive = true,
   Key menuKey = const ValueKey('campus.popover'),
   Map<T, IconData> icons = const {},
+  Map<T, Widget> trailing = const {},
   double width = 232,
   double maxHeight = 400,
   double anchorGap = 0,
@@ -343,6 +347,7 @@ Future<T?> showCampusGlassMenu<T>(
               destructive: destructive,
               selected: selected,
               icons: icons,
+              trailing: trailing,
               width: width,
               maxHeight: maxHeight,
               onSelected: (key) {
