@@ -220,7 +220,7 @@ void main() {
         );
         await t.drag(find.text('今天'), const Offset(162, 0));
         await advance(t);
-        expect(find.text('本月 · 概览'), findsOneWidget);
+        expect(find.text('本月 概览'), findsOneWidget);
         await t.tapAt(t.getTopLeft(search) + const Offset(24, 8));
         await advance(t);
         expect(t.testTextInput.isVisible, isTrue);
@@ -233,7 +233,7 @@ void main() {
           '设计',
         );
         await t.pump();
-        expect(find.text('搜索 · 设计'), findsOneWidget);
+        expect(find.text('搜索：设计'), findsOneWidget);
         final input = find.descendant(
           of: search,
           matching: find.byType(EditableText),
