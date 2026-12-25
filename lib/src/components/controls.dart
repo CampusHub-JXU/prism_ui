@@ -105,6 +105,7 @@ class CampusTextField extends StatefulWidget {
     super.key,
     this.controller,
     this.focusNode,
+    this.label,
     this.hint,
     this.prefixIcon,
     this.suffixIcon,
@@ -113,6 +114,8 @@ class CampusTextField extends StatefulWidget {
     this.obscureText = false,
     this.keyboardType,
     this.textInputAction,
+    this.minLines,
+    this.maxLines = 1,
     this.maxLength,
     this.autofocus = false,
     this.textCapitalization = TextCapitalization.none,
@@ -125,6 +128,7 @@ class CampusTextField extends StatefulWidget {
   });
   final TextEditingController? controller;
   final FocusNode? focusNode;
+  final String? label;
   final String? hint;
   final Widget? prefixIcon;
   final Widget? suffixIcon;
@@ -133,6 +137,8 @@ class CampusTextField extends StatefulWidget {
   final bool obscureText;
   final TextInputType? keyboardType;
   final TextInputAction? textInputAction;
+  final int? minLines;
+  final int? maxLines;
   final int? maxLength;
   final bool autofocus;
   final TextCapitalization textCapitalization;
@@ -151,6 +157,7 @@ class _FieldState extends State<CampusTextField> {
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
     final iconColor = focused ? colors.primary : colors.onSurfaceVariant;
+    final multiline = widget.maxLines == null || widget.maxLines! > 1;
     final fieldBox = Focus(
       onFocusChange: (v) => setState(() => focused = v),
       child: AnimatedContainer(
@@ -180,10 +187,17 @@ class _FieldState extends State<CampusTextField> {
         child: Material(
           type: MaterialType.transparency,
           child: Row(
+            crossAxisAlignment: multiline
+                ? CrossAxisAlignment.start
+                : CrossAxisAlignment.center,
             children: [
               if (widget.prefixIcon != null)
                 Padding(
-                  padding: const EdgeInsets.only(left: 14, right: 2),
+                  padding: EdgeInsets.only(
+                    left: 14,
+                    right: 2,
+                    top: multiline ? 12 : 0,
+                  ),
                   child: IconTheme.merge(
                     data: IconThemeData(color: iconColor, size: 20),
                     child: widget.prefixIcon!,
@@ -199,11 +213,15 @@ class _FieldState extends State<CampusTextField> {
                   keyboardType: widget.keyboardType,
                   textInputAction: widget.textInputAction,
                   textCapitalization: widget.textCapitalization,
+                  minLines: widget.minLines,
+                  maxLines: widget.obscureText ? 1 : widget.maxLines,
                   maxLength: widget.maxLength,
                   autocorrect: widget.autocorrect,
                   enableSuggestions: widget.enableSuggestions,
                   autofillHints: widget.autofillHints,
-                  textAlignVertical: TextAlignVertical.center,
+                  textAlignVertical: multiline
+                      ? TextAlignVertical.top
+                      : TextAlignVertical.center,
                   onChanged: widget.onChanged,
                   onSubmitted: widget.onSubmitted,
                   onTapOutside: (_) => FocusScope.of(context).unfocus(),
@@ -238,28 +256,43 @@ class _FieldState extends State<CampusTextField> {
         ),
       ),
     );
-    if (widget.helperText == null || widget.helperText!.isEmpty) {
+    final hasLabel = widget.label != null && widget.label!.isNotEmpty;
+    final hasHelper =
+        widget.helperText != null && widget.helperText!.isNotEmpty;
+    if (!hasLabel && !hasHelper) {
       return fieldBox;
     }
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        fieldBox,
-        Padding(
-          padding: const EdgeInsets.only(left: 4, top: 4),
-          child: Text(
-            widget.helperText!,
-            maxLines: widget.helperMaxLines,
-            overflow: widget.helperMaxLines != null
-                ? TextOverflow.ellipsis
-                : null,
-            style: CampusTokens.caption.copyWith(
-              color: colors.onSurfaceVariant,
-              fontWeight: FontWeight.w400,
+        if (hasLabel)
+          Padding(
+            padding: const EdgeInsets.only(left: 4, bottom: 6),
+            child: Text(
+              widget.label!,
+              style: CampusTokens.caption.copyWith(
+                color: focused ? colors.primary : colors.onSurfaceVariant,
+                fontWeight: FontWeight.w500,
+              ),
             ),
           ),
-        ),
+        fieldBox,
+        if (hasHelper)
+          Padding(
+            padding: const EdgeInsets.only(left: 4, top: 4),
+            child: Text(
+              widget.helperText!,
+              maxLines: widget.helperMaxLines,
+              overflow: widget.helperMaxLines != null
+                  ? TextOverflow.ellipsis
+                  : null,
+              style: CampusTokens.caption.copyWith(
+                color: colors.onSurfaceVariant,
+                fontWeight: FontWeight.w400,
+              ),
+            ),
+          ),
       ],
     );
   }
